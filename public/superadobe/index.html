@@ -13,7 +13,7 @@
 </main><nav class="bottom"><button class="nav active" data-tab="design"><span>⌂</span>التصميم</button><button class="nav" data-tab="quantities"><span>▤</span>الكميات</button><button class="nav" data-tab="soil"><span>◉</span>التربة</button><button class="nav" data-tab="cost"><span>＄</span>التكاليف</button><button class="nav" data-tab="execution"><span>✓</span>التنفيذ</button></nav>
 <script>
 const base=[["D1","المطبخ المركزي",0,-3.2,3.6,.5,3.19],["D2","حمام الضيوف",1.85,-.45,2.1,.45,2.09],["D3","صالة الضيوف والمعيشة",4.8,-1.1,5.2,.6,4.07],["D4","الحمام العائلي",-1.9,-.45,2.2,.45,2.09],["D5","غرفة أطفال 1",-4.85,-.8,3.8,.5,3.41],["D6","غرفة أطفال 2",-4.65,-4.9,3.8,.5,3.41],["D7","غرفة النوم الرئيسية",4.3,-5.6,4.2,.55,3.63]];
-const make=a=>({id:a[0],name:a[1],x:a[2],y:a[3],d:a[4],t:a[5],h:a[6],door:2});
+const make=a=>({id:a[0],name:a[1],x:a[2],y:a[3],d:a[4],t:a[5],h:a[6],door:2,doors:1,windows:2});
 let rooms=JSON.parse(localStorage.getItem("sds.rooms")||"null")||base.map(make),sel=0,iso=false;
 const $=id=>document.getElementById(id),v=id=>Math.max(0,Number($(id).value)||0),f=n=>(Number(n)||0).toLocaleString("en-US",{maximumFractionDigits:2});
 function calc(r){let a=r.d/2,rs=(a*a+r.h*r.h)/(2*r.h),surf=2*Math.PI*rs*r.h,vol=surf*r.t;return {area:Math.PI*a*a,surf,vol};}
