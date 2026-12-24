@@ -33,7 +33,13 @@ if (!library.includes("One Community") || !library.includes("Natural Building Bl
 
 const appScript = scripts.find(source => source.includes("function parseDXF"));
 if (!appScript) throw new Error("Offline DXF parser is missing");
-const parserSource = appScript.match(/function parseDXF\\(text,scale\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const parserStart = appScript.indexOf("function parseDXF");
+let parserDepth = 0, parserEnd = -1;
+for (let i = appScript.indexOf("{", parserStart); i < appScript.length; i++) {
+  if (appScript[i] === "{") parserDepth++;
+  if (appScript[i] === "}" && --parserDepth === 0) { parserEnd = i + 1; break; }
+}
+const parserSource = parserStart >= 0 && parserEnd > parserStart ? appScript.slice(parserStart, parserEnd) : "";
 if (!parserSource) throw new Error("DXF parser function could not be isolated");
 const parseDXF = new Function("return (" + parserSource + ")")();
 const sampleDXF = [
