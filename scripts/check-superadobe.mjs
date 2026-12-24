@@ -33,7 +33,7 @@ if (!library.includes("One Community") || !library.includes("Natural Building Bl
 
 const appScript = scripts.find(source => source.includes("function parseDXF"));
 if (!appScript) throw new Error("Offline DXF parser is missing");
-const parseDXF = new Function(appScript + "\\nreturn parseDXF;")();
+const parseDXF = new Function(appScript + "\nreturn parseDXF;")();
 const sampleDXF = [
   "0","SECTION","2","ENTITIES",
   "0","LINE","10","0","20","0","11","1000","21","0",
@@ -41,7 +41,7 @@ const sampleDXF = [
   "0","ARC","10","0","20","0","40","250","50","0","51","90",
   "0","LWPOLYLINE","70","1","10","0","20","0","10","1000","20","0","10","1000","20","1000",
   "0","ENDSEC","0","EOF"
-].join("\\n");
+].join("\n");
 const parsedDXF = parseDXF(sampleDXF, 0.001);
 if (parsedDXF.entities.length !== 4 || Math.abs(parsedDXF.bounds.maxX - 1.5) > 1e-8) {
   throw new Error("DXF parser regression: entity count or millimetre conversion is incorrect");
