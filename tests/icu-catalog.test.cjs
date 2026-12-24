@@ -98,7 +98,7 @@ for (const [loc, [z, o, f]] of Object.entries(CLASHES)) {
 
 // ---- counts.selected / authoredSelected: word order + paucal forms
 const SEL = {
-  "ar": { 0: "لم يتم تحديد شيء", 2: "تم تحديد عنصرين", 11: "تم تحديد 11 عنصرًا" },
+  "ar": { 0: "لم يتم تحديد شيء", 2: "عنصران محددان", 11: "تم تحديد 11 عنصرًا" },
   "ru": { 0: "выбрано 0 элементов", 1: "выбран 1 элемент", 3: "выбрано 3 элемента" },
   "pl": { 1: "wybrano 1 element", 2: "wybrano 2 elementy", 5: "wybrano 5 elementów" },
   "fr": { 0: "0 sélectionné", 2: "2 sélectionnés" },
