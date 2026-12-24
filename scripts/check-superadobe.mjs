@@ -89,4 +89,31 @@ for (const [a,b,expected] of relationCases) {
   const result = circleRelation(a,b);
   if (result.kind !== expected) throw new Error(`Circle relation regression: expected ${expected}, got ${result.kind}`);
 }
+
+const visibleStart = appScript.indexOf("function circleVisibleSegments");
+let visibleDepth = 0, visibleEnd = -1;
+for (let i = appScript.indexOf("{", visibleStart); i < appScript.length; i++) {
+  if (appScript[i] === "{") visibleDepth++;
+  if (appScript[i] === "}" && --visibleDepth === 0) { visibleEnd = i + 1; break; }
+}
+if (visibleStart < 0 || visibleEnd < 0) throw new Error("Visible circle segment function could not be isolated");
+const circleVisibleSegments = new Function("return (" + appScript.slice(visibleStart, visibleEnd) + ")")();
+const roomA = room(0, 4), roomB = room(3, 4);
+const visible = circleVisibleSegments(roomA, 2, [roomA, roomB], p => p.d / 2);
+const visibleAngle = visible.reduce((sum, segment) => sum + segment[1] - segment[0], 0);
+const expectedVisibleAngle = Math.PI * 2 - 2 * Math.acos(0.75);
+if (visible.length === 0 || Math.abs(visibleAngle - expectedVisibleAngle) > 1e-6) {
+  throw new Error("Visible wall arc regression: overlap clipping angle is incorrect");
+}
+if (circleVisibleSegments(roomA, 2, [roomA, room(0, 6)], p => p.d / 2).length !== 0) {
+  throw new Error("Visible wall arc regression: a fully covered circle boundary must be hidden");
+}
+const duplicateA = room(0, 4), duplicateB = room(0, 4);
+if (circleVisibleSegments(duplicateB, 2, [duplicateA, duplicateB], p => p.d / 2).length !== 0) {
+  throw new Error("Visible wall arc regression: duplicate concentric boundaries must be drawn once");
+}
+const unoccluded = circleVisibleSegments(roomA, 2, [roomA, room(8, 4)], p => p.d / 2);
+if (unoccluded.length !== 1 || Math.abs(unoccluded[0][1] - unoccluded[0][0] - Math.PI * 2) > 1e-6) {
+  throw new Error("Visible wall arc regression: a disjoint circle must preserve a full boundary");
+}
 console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
