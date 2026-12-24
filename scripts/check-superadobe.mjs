@@ -64,6 +64,17 @@ if (parsedDXF.entities.length !== 4 || Math.abs(parsedDXF.bounds.maxX - 1.5) > 1
 if (!parsedDXF.entities.some(entity => entity.type === "polyline" && entity.closed)) {
   throw new Error("DXF parser regression: closed LWPOLYLINE was not preserved");
 }
+const openingStart = appScript.indexOf("function openingArea");
+let openingDepth = 0, openingEnd = -1;
+for (let i = appScript.indexOf("{", openingStart); i < appScript.length; i++) {
+  if (appScript[i] === "{") openingDepth++;
+  if (appScript[i] === "}" && --openingDepth === 0) { openingEnd = i + 1; break; }
+}
+if (openingStart < 0 || openingEnd < 0) throw new Error("Opening area function could not be isolated");
+const openingArea = new Function("return (" + appScript.slice(openingStart, openingEnd) + ")")();
+const openingFixture = { doors: 2, doorWidth: 0.9, door: 2, windows: 3, windowWidth: 1.2, windowHeight: 1 };
+if (Math.abs(openingArea(openingFixture) - 7.2) > 1e-8) throw new Error("Opening area regression: expected 7.2 square metres");
+if (openingArea({ doors: 0, windows: 0 }) !== 0) throw new Error("Opening area regression: zero openings must total zero");
 const relationStart = appScript.indexOf("function circleRelation");
 let relationDepth = 0, relationEnd = -1;
 for (let i = appScript.indexOf("{", relationStart); i < appScript.length; i++) {
