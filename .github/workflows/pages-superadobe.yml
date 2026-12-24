@@ -32,6 +32,9 @@ jobs:
         with:
           enablement: true
 
+      - name: Validate Superadobe studio and resource library
+        run: node scripts/check-superadobe.mjs
+
       - name: Prepare static site
         run: |
           test -f public/superadobe/index.html
