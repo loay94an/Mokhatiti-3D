@@ -72,9 +72,10 @@ for (let i = appScript.indexOf("{", relationStart); i < appScript.length; i++) {
 }
 if (relationStart < 0 || relationEnd < 0) throw new Error("Circle relation function could not be isolated");
 const circleRelation = new Function("return (" + appScript.slice(relationStart, relationEnd) + ")")();
-const room = (x) => ({ x, y: 0, d: 4, t: 0.5 });
-for (const [distance, expected] of [[6,"separate"],[5,"tangent"],[4,"intersect"],[1,"contained"]]) {
-  const result = circleRelation(room(0), room(distance));
-  if (result.kind !== expected) throw new Error(`Circle relation regression at distance ${distance}: expected ${expected}, got ${result.kind}`);
+const room = (x, d = 4) => ({ x, y: 0, d, t: 0.5 });
+const relationCases = [[room(0),room(6),"separate"],[room(0),room(5),"tangent"],[room(0),room(4),"intersect"],[room(0),room(0.5,2),"contained"]];
+for (const [a,b,expected] of relationCases) {
+  const result = circleRelation(a,b);
+  if (result.kind !== expected) throw new Error(`Circle relation regression: expected ${expected}, got ${result.kind}`);
 }
 console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
