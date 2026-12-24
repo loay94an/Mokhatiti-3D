@@ -4,7 +4,8 @@ const root = "public/superadobe";
 const requiredFiles = [
   `${root}/index.html`,
   `${root}/library.html`,
-  `${root}/README.md`
+  `${root}/README.md`,
+  `${root}/sw.js`
 ];
 for (const file of requiredFiles) {
   if (!existsSync(file)) throw new Error(`Missing required file: ${file}`);
@@ -21,6 +22,7 @@ for (const id of ["plan", "shapes", "labels", "geometryAlerts", "export", "save"
 if (!html.includes('href="library.html"')) throw new Error("Studio header must link to the resource library");
 if (!html.includes('id="dxfBtn"') || !html.includes('id="dxfUnits"')) throw new Error("DXF reference import controls are missing");
 if (!html.includes('id="threeView"') || !html.includes("function draw3D")) throw new Error("Interactive 3D dome preview is missing");
+if (!html.includes('navigator.serviceWorker.register("./sw.js"')) throw new Error("Offline service worker is not registered");
 if (!/<script[^>]*>[\s\S]*?<\/script>/i.test(html)) throw new Error("No inline application script found");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
 for (const [i, source] of scripts.entries()) {
