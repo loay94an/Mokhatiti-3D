@@ -24,6 +24,7 @@ if (!html.includes('id="dxfBtn"') || !html.includes('id="dxfUnits"')) throw new 
 if (!html.includes('id="threeView"') || !html.includes("function draw3D")) throw new Error("Interactive 3D dome preview is missing");
 if (!html.includes('id="doorWidth"') || !html.includes('id="windowWidth"') || !html.includes('id="windowHeight"')) throw new Error("Opening dimension controls are missing");
 if (!html.includes("[[a,r.h,true],[a+r.t,r.h+r.t,false]]")) throw new Error("Inner/outer shell preview is missing");
+if (!html.includes('class","inner-wall"') || !html.includes(".inner-wall{")) throw new Error("2D inner wall boundary is missing");
 if (!html.includes('navigator.serviceWorker.register("./sw.js"')) throw new Error("Offline service worker is not registered");
 if (!/<script[^>]*>[\s\S]*?<\/script>/i.test(html)) throw new Error("No inline application script found");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
@@ -62,5 +63,18 @@ if (parsedDXF.entities.length !== 4 || Math.abs(parsedDXF.bounds.maxX - 1.5) > 1
 }
 if (!parsedDXF.entities.some(entity => entity.type === "polyline" && entity.closed)) {
   throw new Error("DXF parser regression: closed LWPOLYLINE was not preserved");
+}
+const relationStart = appScript.indexOf("function circleRelation");
+let relationDepth = 0, relationEnd = -1;
+for (let i = appScript.indexOf("{", relationStart); i < appScript.length; i++) {
+  if (appScript[i] === "{") relationDepth++;
+  if (appScript[i] === "}" && --relationDepth === 0) { relationEnd = i + 1; break; }
+}
+if (relationStart < 0 || relationEnd < 0) throw new Error("Circle relation function could not be isolated");
+const circleRelation = new Function("return (" + appScript.slice(relationStart, relationEnd) + ")")();
+const room = (x) => ({ x, y: 0, d: 4, t: 0.5 });
+for (const [distance, expected] of [[6,"separate"],[5,"tangent"],[4,"intersect"],[1,"contained"]]) {
+  const result = circleRelation(room(0), room(distance));
+  if (result.kind !== expected) throw new Error(`Circle relation regression at distance ${distance}: expected ${expected}, got ${result.kind}`);
 }
 console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
