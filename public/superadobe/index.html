@@ -23,7 +23,7 @@ function geometryReport(){let out=[];for(let i=0;i<rooms.length;i++)for(let j=i+
 function svgPoint(e){const p=$("plan").createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform($("plan").getScreenCTM().inverse());}
 function parseDXF(text,scale){
  if(typeof text!=="string"||text.length>10*1024*1024)throw Error("حجم DXF غير مدعوم (الحد 10MB)");
- const lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/);if(lines.length<4)throw Error("ملف DXF فارغ أو غير صالح");
+ const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/);if(lines.length<4)throw Error("ملف DXF فارغ أو غير صالح");
  const pairs=[];for(let i=0;i+1<lines.length;i+=2){const code=Number(lines[i].trim());if(Number.isFinite(code))pairs.push([code,lines[i+1].trim()]);}
  let inEntities=false,entity=null,entities=[],unsupported=0;
  const flush=()=>{if(entity){entities.push(entity);entity=null;}};
