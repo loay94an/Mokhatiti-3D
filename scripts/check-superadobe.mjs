@@ -19,6 +19,8 @@ for (const id of ["plan", "shapes", "labels", "geometryAlerts", "export", "save"
   if (!new RegExp(`id=["']${id}["']`).test(html)) throw new Error(`Missing studio element: ${id}`);
 }
 if (!html.includes('href="library.html"')) throw new Error("Studio header must link to the resource library");
+if (!html.includes('id="dxfBtn"') || !html.includes('id="dxfUnits"')) throw new Error("DXF reference import controls are missing");
+if (!html.includes('id="threeView"') || !html.includes("function draw3D")) throw new Error("Interactive 3D dome preview is missing");
 if (!/<script[^>]*>[\s\S]*?<\/script>/i.test(html)) throw new Error("No inline application script found");
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
 for (const [i, source] of scripts.entries()) {
