@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "public/superadobe/**"
+      - "scripts/check-superadobe.mjs"
       - ".github/workflows/pages-superadobe.yml"
   workflow_dispatch:
 
