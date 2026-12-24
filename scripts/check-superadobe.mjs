@@ -116,4 +116,22 @@ const unoccluded = circleVisibleSegments(roomA, 2, [roomA, room(8, 4)], p => p.d
 if (unoccluded.length !== 1 || Math.abs(unoccluded[0][1] - unoccluded[0][0] - Math.PI * 2) > 1e-6) {
   throw new Error("Visible wall arc regression: a disjoint circle must preserve a full boundary");
 }
+const unionStart = appScript.indexOf("function unionAreaOfCircles");
+let unionDepth = 0, unionEnd = -1;
+for (let i = appScript.indexOf("{", unionStart); i < appScript.length; i++) {
+  if (appScript[i] === "{") unionDepth++;
+  if (appScript[i] === "}" && --unionDepth === 0) { unionEnd = i + 1; break; }
+}
+if (unionStart < 0 || unionEnd < 0) throw new Error("Union footprint function could not be isolated");
+const unionAreaOfCircles = new Function("return (" + appScript.slice(unionStart, unionEnd) + ")")();
+const unionCases = [
+  [[{x:0,y:0,d:2}], Math.PI, "single circle"],
+  [[{x:0,y:0,d:2},{x:3,y:0,d:2}], 2*Math.PI, "disjoint circles"],
+  [[{x:0,y:0,d:2},{x:0,y:0,d:2}], Math.PI, "coincident circles"],
+  [[{x:0,y:0,d:4},{x:0,y:0,d:2}], 4*Math.PI, "contained circle"],
+  [[{x:0,y:0,d:2},{x:1,y:0,d:2}], 2*Math.PI-(2*Math.acos(0.5)-Math.sqrt(3)/2), "overlapping circles"]
+];
+for (const [items, expected, label] of unionCases) {
+  if (Math.abs(unionAreaOfCircles(items)-expected) > 1e-6) throw new Error(`Union footprint regression: ${label}`);
+}
 console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
