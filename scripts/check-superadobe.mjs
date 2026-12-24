@@ -108,6 +108,10 @@ if (visible.length === 0 || Math.abs(visibleAngle - expectedVisibleAngle) > 1e-6
 if (circleVisibleSegments(roomA, 2, [roomA, room(0, 6)], p => p.d / 2).length !== 0) {
   throw new Error("Visible wall arc regression: a fully covered circle boundary must be hidden");
 }
+const duplicateA = room(0, 4), duplicateB = room(0, 4);
+if (circleVisibleSegments(duplicateB, 2, [duplicateA, duplicateB], p => p.d / 2).length !== 0) {
+  throw new Error("Visible wall arc regression: duplicate concentric boundaries must be drawn once");
+}
 const unoccluded = circleVisibleSegments(roomA, 2, [roomA, room(8, 4)], p => p.d / 2);
 if (unoccluded.length !== 1 || Math.abs(unoccluded[0][1] - unoccluded[0][0] - Math.PI * 2) > 1e-6) {
   throw new Error("Visible wall arc regression: a disjoint circle must preserve a full boundary");
