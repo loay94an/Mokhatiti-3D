@@ -49,4 +49,4 @@ if (parsedDXF.entities.length !== 4 || Math.abs(parsedDXF.bounds.maxX - 1.5) > 1
 if (!parsedDXF.entities.some(entity => entity.type === "polyline" && entity.closed)) {
   throw new Error("DXF parser regression: closed LWPOLYLINE was not preserved");
 }
-\nconsole.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
+console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
