@@ -686,8 +686,22 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center bg-slate-950/70 border border-white/10 rounded-xl p-2.5">
               <label class="text-slate-300 text-xs">
                 موضع القطع (<span id="secOffsetLabel">0.00م</span>)
-                <input id="secOffsetRange" type="range" min="-8" max="8" step="0.1" value="0" class="w-full accent-[#e0ad5c]" />
+                <input id="secOffsetRange" type="range" min="-8" max="8" step="0.05" value="0" class="w-full accent-[#e0ad5c]" />
               </label>
+              <div class="flex flex-col gap-1.5">
+                <label for="secOffsetNumber" class="text-slate-300 text-xs">قيمة القطع الدقيقة (م)</label>
+                <div class="flex items-center gap-1">
+                  <button id="secStepMinus" class="chip" type="button" aria-label="تحريك مستوى القطع للخلف">−</button>
+                  <input id="secOffsetNumber" type="number" min="-8" max="8" step="0.01" value="0" inputmode="decimal" class="min-w-0 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-sm text-white" />
+                  <button id="secStepPlus" class="chip" type="button" aria-label="تحريك مستوى القطع للأمام">＋</button>
+                </div>
+                <div class="flex gap-1">
+                  <button class="chip" data-sec-step="0.05" type="button">0.05م</button>
+                  <button class="chip" data-sec-step="0.25" type="button">0.25م</button>
+                  <button class="chip" data-sec-step="1" type="button">1م</button>
+                  <button id="secResetCut" class="chip" type="button">تصفير</button>
+                </div>
+              </div>
               <label class="flex items-center justify-between gap-2 text-xs text-slate-300 cursor-pointer">
                 <span>خطوط المداميك و NGL</span>
                 <input id="secCoursesChk" type="checkbox" checked class="accent-[#e0ad5c] w-4 h-4" />
@@ -1884,8 +1898,11 @@
       function syncSectionControls() {
         const ax = state.section.axis;
         document.querySelectorAll('[data-sec-axis]').forEach(b => b.classList.toggle('active', b.dataset.secAxis === ax));
-        if (ax === 'y') { secRange.min = '0.2'; secRange.max = '4.2'; secRange.step = '0.1'; secRange.value = String(state.section.elevation); secOffsetLabel.textContent = `Y = ${state.section.elevation.toFixed(2)}م`; }
-        else { secRange.min = '-8'; secRange.max = '8'; secRange.step = '0.1'; secRange.value = String(state.section.offset); secOffsetLabel.textContent = `${ax.toUpperCase()} = ${state.section.offset.toFixed(2)}م`; }
+        const cutValue = ax === 'y' ? state.section.elevation : state.section.offset;
+        if (ax === 'y') { secRange.min = '0.2'; secRange.max = '4.2'; secRange.step = '0.05'; secRange.value = String(cutValue); secOffsetLabel.textContent = `Y = ${cutValue.toFixed(2)}م`; }
+        else { secRange.min = '-8'; secRange.max = '8'; secRange.step = '0.05'; secRange.value = String(cutValue); secOffsetLabel.textContent = `${ax.toUpperCase()} = ${cutValue.toFixed(2)}م`; }
+        const numberField = document.getElementById('secOffsetNumber');
+        numberField.min = secRange.min; numberField.max = secRange.max; numberField.step = '0.01'; numberField.value = cutValue.toFixed(2);
         secCoursesChk.checked = state.section.showCourses; secClipChk.checked = state.section.clip3d;
         document.getElementById('secDatumBtn').classList.toggle('active', state.section.showDatum);
         document.getElementById('secGhostBtn').classList.toggle('active', state.section.showGhost);
@@ -1908,7 +1925,22 @@
 
       document.querySelectorAll('[data-sec-axis]').forEach(b => b.onclick = () => { state.section.axis = b.dataset.secAxis; syncSectionControls(); applyClip3D(); saveState(); render2D(); renderSection(); });
       document.getElementById('secGhostBtn').onclick = () => { state.section.showGhost = !state.section.showGhost; state.section.ghostAxis = state.section.axis === 'x' ? 'z' : 'x'; state.section.ghostOffset = state.section.offset; syncSectionControls(); saveState(); renderSection(); };
-      secRange.oninput = e => { const v = parseFloat(e.target.value); if (state.section.axis === 'y') state.section.elevation = v; else state.section.offset = v; syncSectionControls(); applyClip3D(); saveState(); render2D(); renderSection(); };
+      function setSectionCutValue(value, persist = true) {
+        const min = state.section.axis === 'y' ? 0.2 : -8, max = state.section.axis === 'y' ? 4.2 : 8;
+        const raw = Number(value); if (!Number.isFinite(raw)) return;
+        const v = clamp(raw, min, max);
+        if (state.section.axis === 'y') state.section.elevation = v; else state.section.offset = v;
+        syncSectionControls(); applyClip3D(); if (persist) saveState(); render2D(); renderSection();
+      }
+      secRange.oninput = e => setSectionCutValue(parseFloat(e.target.value));
+      document.getElementById('secOffsetNumber').addEventListener('change', e => setSectionCutValue(parseFloat(e.target.value)));
+      document.getElementById('secStepMinus').onclick = () => setSectionCutValue((state.section.axis === 'y' ? state.section.elevation : state.section.offset) - 0.05);
+      document.getElementById('secStepPlus').onclick = () => setSectionCutValue((state.section.axis === 'y' ? state.section.elevation : state.section.offset) + 0.05);
+      document.querySelectorAll('[data-sec-step]').forEach(btn => btn.onclick = () => {
+        const step = Number(btn.dataset.secStep), current = state.section.axis === 'y' ? state.section.elevation : state.section.offset;
+        setSectionCutValue(current + step);
+      });
+      document.getElementById('secResetCut').onclick = () => setSectionCutValue(state.section.axis === 'y' ? 1.2 : 0);
       secCoursesChk.onchange = () => { state.section.showCourses = secCoursesChk.checked; saveState(); renderSection(); };
       const toggleClip3D = () => { state.section.clip3d = !state.section.clip3d; syncSectionControls(); applyClip3D(); saveState(); toast(state.section.clip3d ? 'تم تفعيل مستوى القطع 3D' : 'تم إيقاف مستوى القطع 3D'); };
       secClipChk.onchange = toggleClip3D; document.getElementById('secSync3d').onclick = toggleClip3D; document.getElementById('clip3dBtn').onclick = toggleClip3D;
@@ -2104,6 +2136,7 @@
           clipHelper.visible = true;
           clipHelper.position.set(ax === 'z' ? state.section.offset : 0, ax === 'y' ? state.section.elevation : 2.2, ax === 'x' ? state.section.offset : 0);
           clipHelper.rotation.set(ax === 'y' ? Math.PI / 2 : 0, ax === 'z' ? Math.PI / 2 : 0, 0);
+          clipHelper.scale.set(1, ax === 'y' ? 4 : 1, 1);
         }
       }
 
