@@ -110,7 +110,7 @@ for (const [loc, cases] of Object.entries(SEL)) {
   }
 }
 const AUTH = {
-  "ar": { 2: "تم تحديد عنصرين منشأين", 11: "تم تحديد 11 عنصرًا منشأً" },
+  "ar": { 2: "عنصران منشآن محددان", 11: "11 عنصرًا منشأً محددًا" },
   "ru": { 1: "1 созданный элемент выбран", 5: "5 созданных элементов выбрано" },
   "en": { 1: "1 authored element selected", 5: "5 authored elements selected" },
 };
