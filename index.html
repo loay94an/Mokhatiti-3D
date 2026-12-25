@@ -3104,7 +3104,7 @@
         };
         reader.readAsText(f); ev.target.value = '';
       });
-      if (window.initAdvancedSuite) window.initAdvancedSuite({ state, saveState, computeBuildSheet, computeStructuralHealth, computeDiagnostics, syncAll, switchView });
+      if (window.initAdvancedSuite) window.initAdvancedSuite({ state, saveState, pushHistory, computeBuildSheet, computeStructuralHealth, computeDiagnostics, syncAll, switchView });
       setMode(state.mode);
       switchView(viewMode);
       init3D();
