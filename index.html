@@ -1,0 +1,3110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>استوديو Superadobe المتكامل v15.4 — التحكم بأطوال الممرات والدخول داخل القباب</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0b1017;
+      --surface: rgba(16, 23, 34, 0.96);
+      --border: rgba(255, 255, 255, 0.13);
+      --accent: #e0ad5c;
+      --accent-dark: #15181e;
+      --teal: #45b7a3;
+      --sky: #38bdf8;
+      --text: #f3f6fa;
+      --muted: #9aa7b8;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      user-select: none;
+    }
+
+    body.mode-field {
+      --bg: #05070a;
+      --surface: rgba(8, 12, 18, 0.99);
+      --border: rgba(253, 224, 71, 0.36);
+      --accent: #facc15;
+    }
+    body.mode-review .cad-handle { display: none !important; }
+
+    #appShell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #topBar {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: #0d131b;
+      border-bottom: 1px solid var(--border);
+      z-index: 999;
+      overflow-x: auto;
+    }
+    body.chrome-collapsed #topBar { display: none; }
+
+    #chromeExpandBtn {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 1005;
+      display: none;
+    }
+    body.chrome-collapsed #chromeExpandBtn { display: inline-flex; }
+
+    .seg-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .seg-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    .seg-pill.active { background: var(--accent); color: var(--accent-dark); }
+
+    .icon-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    body.mode-field .icon-btn, body.mode-field .nav-btn { min-height: 44px; font-size: 12.5px; }
+    .icon-btn.active { background: rgba(224, 173, 92, 0.22); border-color: var(--accent); color: #fde68a; }
+    .icon-btn.sky.active { background: rgba(56, 189, 248, 0.22); border-color: var(--sky); color: #bae6fd; }
+    .icon-btn.teal.active { background: rgba(69, 183, 163, 0.24); border-color: var(--teal); color: #99f6e4; }
+    .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    #workspace {
+      flex: 1 1 auto;
+      position: relative;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .viewport {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      z-index: 2;
+      touch-action: none;
+    }
+    body.view-2d #view2d { display: block; background: #efe6d7; }
+    body.view-3d #view3d { display: block; background: #cfd8e1; }
+    body.view-section #viewSection {
+      display: block;
+      background: #0f141c;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding: 14px 12px 92px;
+    }
+    body.view-boq #viewBoq {
+      display: block;
+      background: #0d131c;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding: 14px 12px 92px;
+    }
+
+    #svgPlan {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .glass {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .chip.active { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+    .chip.sky.active { background: #0ea5e9; color: #08131d; border-color: #38bdf8; }
+    .chip.teal.active { background: #14b8a6; color: #061816; border-color: #5eead4; }
+    .chip.warn { border-color: rgba(248, 113, 113, 0.75); box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.35); }
+
+    .cad-top-strip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+    body.view-2d .cad-top-strip { display: flex; }
+    .cad-top-strip > * { pointer-events: auto; }
+
+    .entity-strip {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      max-width: calc(100vw - 260px);
+      padding-bottom: 2px;
+    }
+
+    .zoom-fab {
+      position: absolute;
+      left: 12px;
+      bottom: 72px;
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.view-2d .zoom-fab { display: flex; }
+    .zoom-fab button {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(16, 22, 31, 0.9);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #actionDock {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 46;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      max-width: calc(100vw - 20px);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    body.has-sel #actionDock { display: flex; }
+
+    #impactBadge {
+      position: fixed;
+      top: 56px;
+      right: 12px;
+      z-index: 40;
+      display: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #99f6e4;
+      cursor: pointer;
+    }
+    #impactBadge.visible { display: inline-flex; align-items: center; gap: 4px; }
+
+    #measureHud {
+      position: absolute;
+      left: 12px;
+      top: 56px;
+      z-index: 38;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    body.view-2d.measure-on #measureHud { display: flex; }
+
+    .hud-3d {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 38;
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+    body.view-3d .hud-3d { display: flex; }
+    .hud-3d > * { pointer-events: auto; }
+
+    #walkZoneBadge {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 41;
+      display: none;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    body.view-3d.cam-walk #walkZoneBadge { display: block; }
+
+    .joy-zone {
+      position: fixed;
+      bottom: 118px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(12, 16, 22, 0.45);
+      backdrop-filter: blur(8px);
+      z-index: 42;
+      display: none;
+      touch-action: none;
+    }
+    body.view-3d.cam-walk .joy-zone { display: block; }
+    #joyLeft { left: 16px; }
+    #joyRight { right: 16px; }
+    .joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 42px;
+      height: 42px;
+      margin-left: -21px;
+      margin-top: -21px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .joy-tag {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 800;
+      color: #f8fafc;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      white-space: nowrap;
+    }
+
+    .room-jumps {
+      position: fixed;
+      left: 50%;
+      bottom: 118px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      gap: 5px;
+      max-width: calc(100vw - 256px);
+      overflow-x: auto;
+      padding: 2px;
+    }
+    body.view-3d.cam-walk .room-jumps { display: flex; }
+
+    #sheetHost {
+      position: fixed;
+      inset: 0;
+      z-index: 1010;
+      pointer-events: none;
+      display: none;
+    }
+    #sheetHost.is-open {
+      display: block;
+      pointer-events: auto;
+    }
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+    }
+    .sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(68px + var(--safe-bottom));
+      max-height: min(74dvh, 620px);
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 12px 14px 18px;
+      pointer-events: auto;
+      animation: sheetUp 0.16s ease-out;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    #bottomNav {
+      flex: 0 0 auto;
+      flex-shrink: 0;
+      width: 100%;
+      z-index: 999;
+      pointer-events: auto;
+      touch-action: manipulation;
+      padding: 7px 8px calc(7px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #0d1219;
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border-radius: 14px;
+      min-height: 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 16px; line-height: 1; }
+    .nav-btn.active { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+
+    #longPressRing {
+      position: fixed;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
+      z-index: 1020;
+      pointer-events: none;
+      display: none;
+    }
+    #longPressRing.active { display: block; }
+    #longPressRing circle.fg {
+      stroke-dasharray: 163.36;
+      stroke-dashoffset: 163.36;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    #contextMenu {
+      position: fixed;
+      z-index: 1030;
+      width: min(276px, calc(100vw - 24px));
+      max-height: min(64dvh, 450px);
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 8px;
+      display: none;
+    }
+    #contextMenu.open { display: block; }
+    .ctx-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: right;
+    }
+    .ctx-item:hover, .ctx-item:active { background: rgba(224, 173, 92, 0.18); color: #fde68a; }
+    .ctx-item.danger { color: #fca5a5; }
+
+    #toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 1050;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 768px) {
+      .sheet {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: min(780px, 95vw);
+        bottom: 84px;
+        border-radius: 20px;
+      }
+    }
+
+    @media print {
+      body { overflow: visible; height: auto; background: #fff; color: #111; }
+      #topBar, #bottomNav, #actionDock, #impactBadge, #chromeExpandBtn, .cad-top-strip, .zoom-fab, #measureHud, .hud-3d, .joy-zone, .room-jumps, #walkZoneBadge, #longPressRing, #contextMenu, #toast { display: none !important; }
+      #appShell, #workspace { height: auto; overflow: visible; }
+      .glass { background: #fff; color: #111; border: 1px solid #ccc; box-shadow: none; }
+    }
+  </style>
+</head>
+<body class="view-2d cam-orbit mode-design">
+  <div id="toast" class="glass text-amber-200" aria-hidden="true"></div>
+  <button id="chromeExpandBtn" class="chip glass text-amber-200" type="button">▾ إظهار الأشرطة</button>
+  <button id="impactBadge" class="glass" type="button" title="سجل التبعيات والأوامر"></button>
+
+  <svg id="longPressRing" viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="26" fill="rgba(12,16,22,0.55)" stroke="rgba(255,255,255,0.22)" stroke-width="4" />
+    <circle class="fg" cx="32" cy="32" r="26" fill="none" stroke="#e0ad5c" stroke-width="4.5" stroke-linecap="round" />
+  </svg>
+
+  <div id="contextMenu" class="glass" role="menu" aria-label="قائمة الخيارات السريعة"></div>
+
+  <div id="appShell">
+    <header id="topBar">
+      <div class="seg-group" role="tablist" aria-label="وضع العمل">
+        <button class="seg-pill active" data-mode="design" type="button">تصميم</button>
+        <button class="seg-pill" data-mode="review" type="button">مراجعة</button>
+        <button class="seg-pill" data-mode="field" type="button">موقع</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="snapBtn" class="icon-btn active" type="button" title="حالة الالتقاط الذكي">🧲 التقاط: 0.25م</button>
+        <button id="hatchBtn" class="icon-btn active" type="button" title="تهشير الجدران">🧱 تهشير</button>
+        <button id="xrayBtn" class="icon-btn sky" type="button" title="وضع X-Ray">🩻 X-Ray</button>
+        <button id="measureBtn" class="icon-btn teal" type="button" title="قياس حر">📐</button>
+        <button id="diffBtn" class="icon-btn" type="button" title="مقارنة المرجعية">⇄</button>
+        <button id="undoBtn" class="icon-btn" type="button" title="تراجع" disabled>↶</button>
+        <button id="redoBtn" class="icon-btn" type="button" title="إعادة" disabled>↷</button>
+        <button id="collapseChromeBtn" class="icon-btn" type="button" title="طي الأشرطة">▴</button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="view2d" class="viewport" aria-label="محرر المخطط ثنائي الأبعاد">
+        <svg id="svgPlan" viewBox="-11 -9.5 22 19" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="gridMinor" width="0.5" height="0.5" patternUnits="userSpaceOnUse">
+              <path d="M 0.5 0 L 0 0 0 0.5" fill="none" stroke="rgba(61,53,42,0.10)" stroke-width="0.02" />
+            </pattern>
+            <pattern id="gridMajor" width="2" height="2" patternUnits="userSpaceOnUse">
+              <rect width="2" height="2" fill="url(#gridMinor)" />
+              <path d="M 2 0 L 0 0 0 2" fill="none" stroke="rgba(61,53,42,0.24)" stroke-width="0.045" />
+            </pattern>
+            <pattern id="hatchEarth" width="0.35" height="0.35" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="0.35" height="0.35" fill="#b8976e" />
+              <line x1="0" y1="0" x2="0" y2="0.35" stroke="#5d4831" stroke-width="0.06" />
+              <circle cx="0.18" cy="0.18" r="0.035" fill="#463421" />
+            </pattern>
+            <pattern id="hatchPlaster" width="0.28" height="0.28" patternUnits="userSpaceOnUse">
+              <rect width="0.28" height="0.28" fill="#e6dccd" />
+              <path d="M 0 0.14 L 0.28 0.14" stroke="#9e9282" stroke-width="0.03" stroke-dasharray="0.08 0.06" />
+            </pattern>
+            <pattern id="hatchInsulation" width="0.24" height="0.24" patternUnits="userSpaceOnUse">
+              <rect width="0.24" height="0.24" fill="#d9e6e2" />
+              <path d="M 0 0.12 Q 0.06 0 0.12 0.12 T 0.24 0.12" fill="none" stroke="#0f766e" stroke-width="0.04" />
+            </pattern>
+            <mask id="interiorTrimMask"></mask>
+            <marker id="arrowDrain" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284c7" />
+            </marker>
+            <marker id="arrowWind" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0d9488" />
+            </marker>
+          </defs>
+          <g id="planGrid"><rect x="-120" y="-120" width="240" height="240" fill="url(#gridMajor)" /></g>
+          <g id="planDiff"></g>
+          <g id="planCorridors"></g>
+          <g id="planCorridorHit"></g>
+          <g id="planShells"></g>
+          <g id="planStress"></g>
+          <g id="planInteriors"></g>
+          <g id="planOpenings"></g>
+          <g id="planDims"></g>
+          <g id="planGuides"></g>
+          <g id="planValleys"></g>
+          <g id="planWind"></g>
+          <g id="planMeasure"></g>
+          <g id="planCutRef"></g>
+          <g id="planSelection"></g>
+          <g id="planHandles" class="cad-handle"></g>
+          <g id="planLabels"></g>
+          <g id="planMeta"></g>
+        </svg>
+
+        <div class="cad-top-strip">
+          <div id="entityStrip" class="entity-strip"></div>
+          <div class="flex items-center gap-1.5">
+            <button id="addCorrBtn" class="chip glass teal" type="button" title="إنشاء ممر جديد باختيار البداية والنهاية أو بالنقر على قبتين">＋ ممر</button>
+            <button id="stressBtn" class="chip glass text-amber-200" type="button" title="خريطة إجهاد الجدران">🔥 إجهاد</button>
+            <button id="drainBtn" class="chip glass sky active" type="button" title="تصريف المياه">💧</button>
+            <button id="healthBadge" class="chip glass text-teal-200" type="button" title="التقرير الإنشائي">🛡 100%</button>
+            <span id="areaChip" class="chip glass text-amber-200">~100 م²</span>
+          </div>
+        </div>
+
+        <div id="measureHud" class="glass text-teal-200">
+          <span id="measureText">قياس حر: انقر نقطتين على المخطط</span>
+          <button id="measureClear" class="chip" type="button">مسح</button>
+        </div>
+
+        <div class="zoom-fab">
+          <button id="zoomInBtn" type="button" title="تكبير">＋</button>
+          <button id="zoomOutBtn" type="button" title="تصغير">－</button>
+          <button id="zoomFitBtn" type="button" title="ملاءمة">⛶</button>
+        </div>
+      </section>
+
+      <section id="view3d" class="viewport" aria-label="العرض ثلاثي الأبعاد">
+        <canvas id="canvas3d" class="w-full h-full block"></canvas>
+        <div class="hud-3d">
+          <div class="seg-group glass">
+            <button id="camOrbitBtn" class="seg-pill active" type="button">منظور</button>
+            <button id="camWalkBtn" class="seg-pill" type="button">جولة</button>
+          </div>
+          <button class="chip glass" data-preset="reset" type="button">إعادة ضبط</button>
+          <button class="chip glass" data-preset="top" type="button">علوي</button>
+          <button class="chip glass" data-preset="front" type="button">أمامي</button>
+          <button class="chip glass" data-preset="side" type="button">جانبي</button>
+          <button class="chip glass" data-solar="summer" type="button">☀️ صيف</button>
+          <button class="chip glass" data-solar="equinox" type="button">🌤 اعتدال</button>
+          <button class="chip glass" data-solar="winter" type="button">❄️ شتاء</button>
+          <button id="bags3dBtn" class="chip glass active" type="button">مداميك</button>
+          <button id="clip3dBtn" class="chip glass" type="button">قطع 3D</button>
+          <button id="clipFlipBtn" class="chip glass" type="button">قلب القطع</button>
+        </div>
+
+        <div id="walkZoneBadge" class="glass">الموقع الحالي: البهو</div>
+        <div id="joyLeft" class="joy-zone" aria-label="عصا الحركة"><div class="joy-knob"></div><div class="joy-tag">مشي</div></div>
+        <div id="joyRight" class="joy-zone" aria-label="عصا النظر"><div class="joy-knob"></div><div class="joy-tag">التفاف</div></div>
+        <div id="roomJumps" class="room-jumps" aria-label="الانتقال السريع"></div>
+
+        <div id="fallback3d" class="hidden fixed inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/90">
+          <div class="glass rounded-2xl p-5 max-w-md text-center space-y-3">
+            <div class="text-amber-300 font-extrabold text-sm">وضع عدم الاتصال — تعذر تشغيل WebGL / Three.js</div>
+            <p class="text-xs text-slate-300">يمكنك متابعة التصميم الهندسي والتحقق الإنشائي والمناخي الكامل في 2D والمقطع X/Y/Z والكميات.</p>
+            <button id="fbBack2d" class="px-4 py-2 rounded-xl bg-[#e0ad5c] text-slate-950 font-extrabold text-xs" type="button">العودة إلى 2D</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="viewSection" class="viewport" aria-label="المقاطع الهندسية X / Y / Z">
+        <div class="max-w-5xl mx-auto space-y-3">
+          <div class="glass rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="secTitle" class="text-sm font-extrabold text-[#f9dfa4]">المقاطع الهندسية X / Y / Z</h2>
+                <p id="secSubtitle" class="text-[11px] text-slate-400">طبقات الجدار (لب + لياسة)، خط الأرض الطبيعي (NGL)، ومحاذاة العتبات.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="seg-group">
+                  <button class="seg-pill active" data-sec-axis="x" type="button">مقطع X</button>
+                  <button class="seg-pill" data-sec-axis="y" type="button">مقطع Y</button>
+                  <button class="seg-pill" data-sec-axis="z" type="button">مقطع Z</button>
+                </div>
+                <button id="secDatumBtn" class="chip active" type="button">مناسيب العتبات</button>
+                <button id="secMeasureBtn" class="chip teal" type="button">قياس مقطع</button>
+                <button id="secGhostBtn" class="chip" type="button">مقطع مرجعي</button>
+                <button id="secCenterSel" class="chip" type="button">توسيط المحدد</button>
+                <button id="secSync3d" class="chip sky" type="button">مزامنة 3D</button>
+                <button id="secExportSvg" class="chip active" type="button">تصدير SVG</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center bg-slate-950/70 border border-white/10 rounded-xl p-2.5">
+              <label class="text-slate-300 text-xs">
+                موضع القطع (<span id="secOffsetLabel">0.00م</span>)
+                <input id="secOffsetRange" type="range" min="-8" max="8" step="0.1" value="0" class="w-full accent-[#e0ad5c]" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs text-slate-300 cursor-pointer">
+                <span>خطوط المداميك و NGL</span>
+                <input id="secCoursesChk" type="checkbox" checked class="accent-[#e0ad5c] w-4 h-4" />
+              </label>
+              <label class="flex items-center justify-between gap-2 text-xs text-slate-300 cursor-pointer">
+                <span>كشف / قطع 3D</span>
+                <input id="secClipChk" type="checkbox" class="accent-[#38bdf8] w-4 h-4" />
+              </label>
+            </div>
+
+            <svg id="svgSection" viewBox="-12 -0.6 24 6.2" class="w-full h-72 rounded-xl bg-slate-950/90 border border-white/10"></svg>
+            <div id="secElevTable" class="overflow-x-auto border border-white/10 rounded-xl bg-slate-950/60"></div>
+          </div>
+          <div id="diagList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <section id="viewBoq" class="viewport" aria-label="استوديو الكميات والمواد">
+        <div id="boqContainer" class="max-w-6xl mx-auto space-y-3 text-xs"></div>
+      </section>
+    </main>
+
+    <div id="actionDock" class="glass" role="toolbar" aria-label="إجراءات العنصر المحدد">
+      <span id="dockLabel" class="font-extrabold text-amber-200 px-1"></span>
+      <button id="dockEdit" class="chip active" type="button">✏️ تعديل</button>
+      <button id="dockFocus" class="chip sky" type="button">🎯 تركيز</button>
+      <button id="dockLock" class="chip" type="button">🔒 قفل</button>
+      <button id="dockDel" class="chip warn" type="button">🗑️</button>
+    </div>
+
+    <nav id="bottomNav" aria-label="التحكم الرئيسي">
+      <button class="nav-btn active" data-view-nav="2d" type="button"><span class="ico">📐</span><span>2D</span></button>
+      <button class="nav-btn" data-view-nav="3d" type="button"><span class="ico">🏛️</span><span>3D</span></button>
+      <button class="nav-btn" data-view-nav="section" type="button"><span class="ico">✂️</span><span>مقاطع</span></button>
+      <button class="nav-btn" data-view-nav="boq" type="button"><span class="ico">📦</span><span>الكميات</span></button>
+      <button class="nav-btn" data-sheet="more" type="button"><span class="ico">⋯</span><span>المزيد</span></button>
+    </nav>
+  </div>
+
+  <div id="sheetHost">
+    <div id="sheetBackdrop" class="sheet-backdrop"></div>
+    <aside id="sheet" class="sheet glass" aria-live="polite">
+      <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-3"></div>
+      <div id="sheetBody" class="space-y-3 text-xs"></div>
+    </aside>
+  </div>
+
+  <input id="jsonInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="mergeInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      var fbScript = document.createElement('script');
+      fbScript.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+      document.head.appendChild(fbScript);
+    }
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SCHEMA_VERSION = 15;
+      const STORAGE_KEY = 'superadobe_studio_v15_cad';
+      const STORAGE_SLOTS_KEY = 'superadobe_studio_v15_slots';
+      const BAG_COURSE_H = 0.15;
+
+      const CatalogRegistry = {
+        curves: {
+          catenary: 'كاتينرية (متوازنة)',
+          hemispherical: 'نصف كروية',
+          elliptical: 'إهليلجية (مرتفعة)',
+          low: 'مفلطحة (منخفضة)'
+        },
+        finishes: {
+          earth: { label: 'تربة محلية', bag: 0xc5ad8b, shellLow: 0x7e6c55, shellMid: 0xdac8ad, shellHigh: 0xfaf2e4, buttress: 0xa98d68, hatch: 'url(#hatchEarth)' },
+          lime: { label: 'لياسة جيرية بيضاء', bag: 0xdcd5c8, shellLow: 0xb4aba0, shellMid: 0xeae4d9, shellHigh: 0xffffff, buttress: 0xd4ccc0, hatch: 'url(#hatchPlaster)' },
+          terracotta: { label: 'طين أحمر', bag: 0xb96c4e, shellLow: 0x7a3e2b, shellMid: 0xc97b5b, shellHigh: 0xf0c2a8, buttress: 0x9f593f, hatch: 'url(#hatchInsulation)' }
+        },
+        topologies: {
+          'hub-spokes': 'موزع مركزي',
+          crescent: 'هلالي مقوس',
+          open: 'مفتوح متصل',
+          straight: 'مستقيم',
+          'l-vault': 'زاوية L'
+        },
+        corrMats: { plaster: 'لياسة جيرية', stone: 'قوس حجري', earthbag: 'أكياس ترابية' },
+        openTypes: { door: 'باب', window: 'شباك', scupper: 'مزراب' },
+        openShapes: { arched: 'مقوس', pointed: 'مدبب', rectangular: 'مستطيل', double: 'مزدوج', round: 'دائري', slit: 'شق تهوية' },
+        unitPrices: {
+          bag: 1.5,
+          wirePerM: 0.35,
+          stabilizerPerTon: 110,
+          waterPerM3: 1.8,
+          plasterPerM2: 4.5,
+          formworkPerArch: 45
+        }
+      };
+      const CURVE_KEYS = Object.keys(CatalogRegistry.curves);
+
+      const TEMPLATES = {
+        crescent100: {
+          label: '100 م² هلالي حول البهو',
+          rooms: [
+            { id: 'hub', name: 'البهو', d: 2.3, h: 2.75, wall: 0.36, drumHeight: 1.15, locked: false, x: 2.2, z: 0, isHub: true, curve: 'low', openings: [{ id: 'o_ent', type: 'door', shape: 'arched', angle: 0, width: 1.05, height: 2.05 }] },
+            { id: 'living', name: 'الصالة', d: 5.2, h: 3.85, wall: 0.42, drumHeight: 1.55, locked: false, x: -2.0, z: 0, isHub: false, curve: 'elliptical', openings: [{ id: 'o1', type: 'window', shape: 'pointed', angle: Math.PI, width: 1.2, height: 1.1 }, { id: 'o2', type: 'scupper', shape: 'round', angle: Math.PI * 0.82, width: 0.22, height: 0.22, drainH: 2.1, highlight: true }] },
+            { id: 'master', name: 'النوم', d: 4.2, h: 3.45, wall: 0.40, drumHeight: 1.4, locked: false, x: -1.8, z: -4.9, isHub: false, curve: 'catenary', openings: [{ id: 'o3', type: 'window', shape: 'arched', angle: Math.PI * 1.25, width: 1.0, height: 0.95 }] },
+            { id: 'kitchen', name: 'المطبخ', d: 3.6, h: 3.25, wall: 0.38, drumHeight: 1.35, locked: false, x: 3.2, z: -4.4, isHub: false, curve: 'hemispherical', openings: [{ id: 'o4', type: 'window', shape: 'rectangular', angle: -Math.PI * 0.4, width: 1.0, height: 0.85 }] },
+            { id: 'gbath', name: 'حمام ضيوف', d: 2.1, h: 2.55, wall: 0.34, drumHeight: 1.1, locked: false, x: 5.4, z: -2.1, isHub: false, curve: 'low', openings: [{ id: 'o5', type: 'window', shape: 'slit', angle: 0.2, width: 0.4, height: 0.8 }] },
+            { id: 'cbath', name: 'حمام عائلة', d: 2.2, h: 2.60, wall: 0.34, drumHeight: 1.1, locked: false, x: 5.4, z: 2.1, isHub: false, curve: 'low', openings: [{ id: 'o6', type: 'window', shape: 'slit', angle: -0.2, width: 0.4, height: 0.8 }] },
+            { id: 'kid1', name: 'أطفال 1', d: 3.8, h: 3.30, wall: 0.38, drumHeight: 1.35, locked: false, x: -1.8, z: 4.9, isHub: false, curve: 'catenary', openings: [{ id: 'o7', type: 'window', shape: 'arched', angle: Math.PI * 0.78, width: 1.0, height: 0.95 }] },
+            { id: 'kid2', name: 'أطفال 2', d: 3.8, h: 3.30, wall: 0.38, drumHeight: 1.35, locked: false, x: 3.2, z: 4.4, isHub: false, curve: 'catenary', openings: [{ id: 'o8', type: 'window', shape: 'double', angle: Math.PI * 0.4, width: 1.2, height: 1.0 }] }
+          ],
+          connections: [
+            { id: 'c1', fromId: 'hub', toId: 'living', type: 'hub-spokes', width: 1.35, bend: 0.0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c2', fromId: 'hub', toId: 'master', type: 'crescent', width: 1.2, bend: 0.45, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c3', fromId: 'hub', toId: 'kitchen', type: 'straight', width: 1.15, bend: 0.0, mat: 'stone', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c4', fromId: 'hub', toId: 'gbath', type: 'hub-spokes', width: 0.95, bend: 0.0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c5', fromId: 'hub', toId: 'cbath', type: 'hub-spokes', width: 0.95, bend: 0.0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c6', fromId: 'hub', toId: 'kid1', type: 'crescent', width: 1.2, bend: -0.45, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'c7', fromId: 'hub', toId: 'kid2', type: 'l-vault', width: 1.15, bend: 0.0, mat: 'earthbag', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null }
+          ]
+        },
+        openCluster: {
+          label: 'عنقود قباب مفتوحة',
+          rooms: [
+            { id: 'hub', name: 'البهو', d: 4.8, h: 3.75, wall: 0.42, drumHeight: 1.5, locked: false, x: 0, z: 0, isHub: true, curve: 'elliptical', openings: [{ id: 'oe', type: 'door', shape: 'pointed', angle: 0, width: 1.1, height: 2.1 }] },
+            { id: 'n', name: 'شمالي', d: 4.2, h: 3.4, wall: 0.4, drumHeight: 1.4, locked: false, x: 0, z: -4.2, isHub: false, curve: 'catenary', openings: [] },
+            { id: 's', name: 'جنوبي', d: 4.2, h: 3.4, wall: 0.4, drumHeight: 1.4, locked: false, x: 0, z: 4.2, isHub: false, curve: 'catenary', openings: [] },
+            { id: 'w', name: 'غربي', d: 4.0, h: 3.3, wall: 0.4, drumHeight: 1.35, locked: false, x: -4.2, z: 0, isHub: false, curve: 'hemispherical', openings: [] }
+          ],
+          connections: [
+            { id: 'co1', fromId: 'hub', toId: 'n', type: 'open', width: 1.7, bend: 0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'co2', fromId: 'hub', toId: 's', type: 'open', width: 1.7, bend: 0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null },
+            { id: 'co3', fromId: 'hub', toId: 'w', type: 'open', width: 1.7, bend: 0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null }
+          ]
+        }
+      };
+
+      const DEFAULT_LAYERS = { grid: true, plinth: true, bags: true, shells: true, corridors: true, openings: true, scuppers: true, valleys: true, dims: true, labels: true };
+      const DEFAULT_CHECKLIST = [
+        { id: 'soil', label: 'فحص التربة وتحديد نسبة التثبيت (6-10%)', done: true },
+        { id: 'dpc', label: 'أساس حجري + عزل أفقي DPC + صرف حصوي', done: true },
+        { id: 'hub', label: 'تثبيت مركز البهو والخنزيرة قبل الحفر', done: false },
+        { id: 'wire', label: 'شد الأسلاك الشائكة كل مدماكين وفحص الشاقول', done: false },
+        { id: 'buttress', label: 'أكتاف تدعيم (Buttresses) حول المداخل', done: false },
+        { id: 'scuppers', label: 'مزاريب تصريف الوديان (Scuppers)', done: false }
+      ];
+
+      function clone(v) { return JSON.parse(JSON.stringify(v)); }
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+      function normalizeRoom(r) {
+        return {
+          ...r,
+          wall: clamp(Number(r.wall ?? 0.38), 0.24, 0.7),
+          curve: CatalogRegistry.curves[r.curve] ? r.curve : (r.isHub ? 'low' : 'catenary'),
+          drumHeight: r.drumHeight ?? (r.h * 0.42),
+          locked: Boolean(r.locked),
+          openings: Array.isArray(r.openings) ? r.openings.map(op => ({
+            ...op,
+            width: op.width ?? (op.type === 'door' ? 1.0 : op.type === 'scupper' ? 0.22 : 0.9),
+            height: op.height ?? (op.type === 'door' ? 2.0 : op.type === 'scupper' ? 0.22 : 0.9),
+            drainH: op.drainH ?? 2.1,
+            highlight: Boolean(op.highlight)
+          })) : []
+        };
+      }
+
+      function normalizeConn(c) {
+        const rawOverride = c.lengthOverride;
+        const parsedOverride = (rawOverride === null || rawOverride === undefined || rawOverride === '') ? null : Number(rawOverride);
+        return {
+          ...c,
+          width: clamp(Number(c.width ?? 1.2), 0.8, 2.4),
+          bend: clamp(Number(c.bend ?? 0.0), -1.2, 1.2),
+          mat: CatalogRegistry.corrMats[c.mat] ? c.mat : 'plaster',
+          type: CatalogRegistry.topologies[c.type] ? c.type : 'straight',
+          embedFrom: clamp(Number(c.embedFrom ?? 0.0), -1.5, 2.5),
+          embedTo: clamp(Number(c.embedTo ?? 0.0), -1.5, 2.5),
+          lengthOverride: (parsedOverride !== null && Number.isFinite(parsedOverride) && parsedOverride > 0) ? clamp(parsedOverride, 0.4, 15) : null
+        };
+      }
+
+      function migrateProjectData(raw) {
+        const d = clone(raw || {});
+        d.schemaVersion = SCHEMA_VERSION;
+        if (Array.isArray(d.rooms)) d.rooms = d.rooms.map(normalizeRoom);
+        if (Array.isArray(d.connections)) d.connections = d.connections.map(normalizeConn);
+        else d.connections = [];
+        return d;
+      }
+
+      function validateProjectSchema(d) {
+        const errors = [];
+        if (!d || typeof d !== 'object') return { valid: false, errors: ['الملف ليس كائن JSON صالحاً'] };
+        if (!Array.isArray(d.rooms) || !d.rooms.length) errors.push('مصفوفة القباب (rooms) مفقودة أو فارغة');
+        else d.rooms.forEach((r, i) => {
+          if (!r.id || typeof r.x !== 'number' || typeof r.z !== 'number' || typeof r.d !== 'number') {
+            errors.push(`قبة #${i + 1} تفتقر إلى إحداثيات أو قطر صحيح`);
+          }
+        });
+        if (d.connections && !Array.isArray(d.connections)) errors.push('مصفوفة الممرات (connections) غير صالحة');
+        return { valid: errors.length === 0, errors };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = migrateProjectData(JSON.parse(raw));
+            if (Array.isArray(p.rooms) && p.rooms.length) {
+              return {
+                schemaVersion: SCHEMA_VERSION,
+                projectName: p.projectName || 'مشروع Superadobe v15',
+                rooms: p.rooms,
+                connections: p.connections,
+                snapshots: Array.isArray(p.snapshots) ? p.snapshots.slice(0, 10) : [],
+                baseline: p.baseline && Array.isArray(p.baseline.rooms) ? p.baseline : null,
+                baselineLocked: p.baselineLocked !== undefined ? Boolean(p.baselineLocked) : true,
+                showDiff: Boolean(p.showDiff),
+                showHatch: p.showHatch !== undefined ? Boolean(p.showHatch) : true,
+                xrayMode: Boolean(p.xrayMode),
+                showStress: Boolean(p.showStress),
+                showBags3D: p.showBags3D !== undefined ? Boolean(p.showBags3D) : true,
+                showWind: Boolean(p.showWind),
+                windDeg: clamp(Number(p.windDeg ?? 315), 0, 360),
+                stabilizerPct: clamp(Number(p.stabilizerPct ?? 8), 4, 15),
+                inspectorCourseIdx: Number(p.inspectorCourseIdx ?? 0),
+                layers: { ...DEFAULT_LAYERS, ...(p.layers || {}) },
+                checklist: Array.isArray(p.checklist) ? p.checklist : clone(DEFAULT_CHECKLIST),
+                mode: ['design', 'review', 'field'].includes(p.mode) ? p.mode : 'design',
+                viewMode: ['2d', '3d', 'section', 'boq'].includes(p.viewMode) ? p.viewMode : '2d',
+                trimOverlaps: p.trimOverlaps !== undefined ? Boolean(p.trimOverlaps) : true,
+                smartSnap: p.smartSnap !== undefined ? Boolean(p.smartSnap) : true,
+                snapStep: [0.1, 0.25, 0.5].includes(p.snapStep) ? p.snapStep : 0.25,
+                wasteFactor: clamp(Number(p.wasteFactor ?? 1.12), 1.05, 1.35),
+                currency: p.currency || 'JOD',
+                prices: { ...CatalogRegistry.unitPrices, ...(p.prices || {}) },
+                finish: CatalogRegistry.finishes[p.finish] ? p.finish : 'earth',
+                nightLights: Boolean(p.nightLights),
+                cutRatio: clamp(Number(p.cutRatio ?? 1), 0.2, 1),
+                sunDeg: clamp(Number(p.sunDeg ?? 38), 10, 75),
+                sunAzimuth: clamp(Number(p.sunAzimuth ?? 135), 0, 360),
+                solarSeason: ['summer', 'equinox', 'winter'].includes(p.solarSeason) ? p.solarSeason : 'equinox',
+                viewBox: p.viewBox && typeof p.viewBox.w === 'number' ? p.viewBox : { x: -11, y: -9.5, w: 22, h: 19 },
+                section: {
+                  axis: ['x', 'y', 'z'].includes(p.section?.axis) ? p.section.axis : 'x',
+                  offset: clamp(Number(p.section?.offset ?? 0), -8, 8),
+                  elevation: clamp(Number(p.section?.elevation ?? 1.2), 0.2, 4.2),
+                  showCourses: p.section?.showCourses !== undefined ? Boolean(p.section.showCourses) : true,
+                  showDatum: p.section?.showDatum !== undefined ? Boolean(p.section.showDatum) : true,
+                  showGhost: Boolean(p.section?.showGhost),
+                  ghostAxis: ['x', 'y', 'z'].includes(p.section?.ghostAxis) ? p.section.ghostAxis : 'z',
+                  ghostOffset: clamp(Number(p.section?.ghostOffset ?? 0), -8, 8),
+                  clip3d: Boolean(p.section?.clip3d),
+                  clipFlip: Boolean(p.section?.clipFlip)
+                }
+              };
+            }
+          }
+        } catch (_) {}
+        const initRooms = clone(TEMPLATES.crescent100.rooms).map(normalizeRoom);
+        const initConns = clone(TEMPLATES.crescent100.connections).map(normalizeConn);
+        return {
+          schemaVersion: SCHEMA_VERSION,
+          projectName: 'مشروع Superadobe v15',
+          rooms: initRooms,
+          connections: initConns,
+          snapshots: [],
+          baseline: { label: 'النسخة الأساسية', rooms: clone(initRooms), connections: clone(initConns) },
+          baselineLocked: true,
+          showDiff: false,
+          showHatch: true,
+          xrayMode: false,
+          showStress: false,
+          showBags3D: true,
+          showWind: true,
+          windDeg: 315,
+          stabilizerPct: 8,
+          inspectorCourseIdx: 0,
+          layers: clone(DEFAULT_LAYERS),
+          checklist: clone(DEFAULT_CHECKLIST),
+          mode: 'design',
+          viewMode: '2d',
+          trimOverlaps: true,
+          smartSnap: true,
+          snapStep: 0.25,
+          wasteFactor: 1.12,
+          currency: 'JOD',
+          prices: clone(CatalogRegistry.unitPrices),
+          finish: 'earth',
+          nightLights: false,
+          cutRatio: 1,
+          sunDeg: 38,
+          sunAzimuth: 135,
+          solarSeason: 'equinox',
+          viewBox: { x: -11, y: -9.5, w: 22, h: 19 },
+          section: { axis: 'x', offset: 0, elevation: 1.2, showCourses: true, showDatum: true, showGhost: false, ghostAxis: 'z', ghostOffset: 0, clip3d: false, clipFlip: false }
+        };
+      }
+
+      const state = loadState();
+      let viewMode = state.viewMode || '2d', camMode = 'orbit', activeSheet = null, moreSubTab = 'structural';
+      let boqFilter = 'all';
+      let selectedType = null, selectedId = null, selectedOpening = null;
+      let activeGuides = [];
+      let measureMode = false, measureSecMode = false, measurePts = [], secMeasurePts = [];
+      const past = [], future = [], auditLog = [];
+      let lastImpactedCount = 0, lastCommandLabel = '';
+
+      // وضع إنشاء الممر الجديد بالنقر على قبتين متتاليتين (مع إلغاء السحب العشوائي)
+      let corridorPickMode = false;
+      let corridorPickFirstId = null;
+      let dragConnHandle = null;
+      let dragConnStartSnapshot = null;
+
+      function recordCommand(label, affectedIds = []) {
+        const entry = { ts: new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), label, affectedCount: Math.max(1, affectedIds.length) };
+        auditLog.unshift(entry);
+        if (auditLog.length > 50) auditLog.pop();
+        lastCommandLabel = label;
+        lastImpactedCount = 3 + affectedIds.length;
+        const badge = document.getElementById('impactBadge');
+        if (badge) { badge.textContent = ''; badge.classList.remove('visible'); }
+      }
+
+      function saveState() { try { state.viewMode = viewMode; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
+      function pushHistory(label = 'تعديل هندسي', affectedIds = []) {
+        past.push(clone({ rooms: state.rooms, connections: state.connections }));
+        if (past.length > 40) past.shift();
+        future.length = 0;
+        recordCommand(label, affectedIds);
+        syncUndoRedo();
+      }
+      function undo() {
+        if (!past.length) return;
+        future.push(clone({ rooms: state.rooms, connections: state.connections }));
+        const p = past.pop(); state.rooms = p.rooms.map(normalizeRoom); state.connections = p.connections.map(normalizeConn);
+        syncAll(true); toast('تم التراجع');
+      }
+      function redo() {
+        if (!future.length) return;
+        past.push(clone({ rooms: state.rooms, connections: state.connections }));
+        const n = future.pop(); state.rooms = n.rooms.map(normalizeRoom); state.connections = n.connections.map(normalizeConn);
+        syncAll(true); toast('تمت الإعادة');
+      }
+      function syncUndoRedo() {
+        document.getElementById('undoBtn').disabled = past.length === 0;
+        document.getElementById('redoBtn').disabled = future.length === 0;
+      }
+
+      let toastTimer = null;
+      function hideEditNotice() {
+        const el = document.getElementById('toast');
+        if (el) el.classList.remove('show');
+        const badge = document.getElementById('impactBadge');
+        if (badge) badge.classList.remove('visible');
+      }
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        const isEditNotice = /تعديل|حفظ|إضافة|حذف|نقل|تغيير|تدوير|تصفير|تحسين|إنشاء|ربط|قفل|فتح|تراجع|إعادة/.test(msg);
+        if (isEditNotice) {
+          hideEditNotice();
+          return;
+        }
+        el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function snapGrid(v) { return Math.round(v / (state.snapStep || 0.25)) * (state.snapStep || 0.25); }
+      function getRoom(id) { return state.rooms.find(r => r.id === id) || null; }
+      function getConn(id) { return state.connections.find(c => c.id === id) || null; }
+      function getHub() { return state.rooms.find(r => r.isHub) || state.rooms[0] || null; }
+
+      // حساب هندسة الممر بشكل آمن ومستقر تماماً (بدون أي انهيار أو اختفاء عند السحب أو الدخول)
+      function corridorGeom(c) {
+        const a = getRoom(c.fromId), b = getRoom(c.toId);
+        if (!a || !b || a.id === b.id) return null;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const centerDist = Math.hypot(dx, dz) || 0.01;
+        const ux = dx / centerDist, uz = dz / centerDist;
+        const nx = -uz, nz = ux;
+        const bend = clamp(Number(c.bend || 0), -1.2, 1.2);
+
+        const rA = Math.max(0.4, a.d * 0.5);
+        const rB = Math.max(0.4, b.d * 0.5);
+        const embedFrom = clamp(Number(c.embedFrom ?? 0.0), -1.5, 2.5);
+        const embedTo = clamp(Number(c.embedTo ?? 0.0), -1.5, 2.5);
+
+        const clearDist = centerDist - rA - rB;
+        const minSpan = 0.25;
+        const maxReach = Math.max(minSpan, centerDist - minSpan);
+
+        // نحافظ دائماً على مسافة موجبة بين نقطة البداية ونقطة النهاية حتى لا يتقلص الممر إلى الصفر أو ينعكس
+        let distFromA = rA - embedFrom;
+        let distFromB = rB - embedTo;
+        const totalSpan = centerDist - distFromA - distFromB;
+        if (totalSpan < minSpan) {
+          const excess = (minSpan - totalSpan) * 0.5;
+          distFromA -= excess;
+          distFromB -= excess;
+        }
+        distFromA = clamp(distFromA, -1.5, maxReach);
+        distFromB = clamp(distFromB, -1.5, maxReach);
+
+        let sx = a.x + ux * distFromA;
+        let sz = a.z + uz * distFromA;
+        let ex = b.x - ux * distFromB;
+        let ez = b.z - uz * distFromB;
+
+        let effectiveLen = Math.max(minSpan, Math.hypot(ex - sx, ez - sz));
+
+        if (c.lengthOverride !== null && c.lengthOverride !== undefined && Number(c.lengthOverride) > 0) {
+          const targetLen = clamp(Number(c.lengthOverride), 0.4, 15);
+          const midX0 = (sx + ex) * 0.5;
+          const midZ0 = (sz + ez) * 0.5;
+          sx = midX0 - ux * (targetLen * 0.5);
+          sz = midZ0 - uz * (targetLen * 0.5);
+          ex = midX0 + ux * (targetLen * 0.5);
+          ez = midZ0 + uz * (targetLen * 0.5);
+          effectiveLen = targetLen;
+        }
+
+        const mx = (sx + ex) * 0.5 + nx * bend;
+        const mz = (sz + ez) * 0.5 + nz * bend;
+
+        let d = `M ${sx.toFixed(3)} ${sz.toFixed(3)} L ${ex.toFixed(3)} ${ez.toFixed(3)}`;
+        let midX = (sx + ex) * 0.5;
+        let midY = (sz + ez) * 0.5;
+        let actualLen = effectiveLen;
+
+        if (c.type === 'crescent') {
+          d = `M ${sx.toFixed(3)} ${sz.toFixed(3)} Q ${mx.toFixed(3)} ${mz.toFixed(3)} ${ex.toFixed(3)} ${ez.toFixed(3)}`;
+          midX = 0.25 * sx + 0.5 * mx + 0.25 * ex;
+          midY = 0.25 * sz + 0.5 * mz + 0.25 * ez;
+          actualLen = Math.hypot(effectiveLen, Math.abs(bend) * 1.15);
+        } else if (c.type === 'l-vault') {
+          d = `M ${sx.toFixed(3)} ${sz.toFixed(3)} L ${ex.toFixed(3)} ${sz.toFixed(3)} L ${ex.toFixed(3)} ${ez.toFixed(3)}`;
+          midX = ex;
+          midY = sz;
+          actualLen = Math.abs(ex - sx) + Math.abs(ez - sz);
+        }
+
+        return {
+          d,
+          midX,
+          midY,
+          p1: { x: sx, z: sz },
+          p2: { x: ex, z: ez },
+          ux,
+          uz,
+          centerDist,
+          clearDist,
+          effectiveLen: actualLen,
+          embedFrom,
+          embedTo
+        };
+      }
+
+      function sampleDomeProfile(radius, height, profile = 'catenary', courses = 22, wall = 0.38, drumHeight = null) {
+        const n = Math.max(4, courses), baseY = 0.22;
+        const pts = [];
+        for (let i = 0; i <= n; i++) {
+          const u = i / n;
+          const ang = u * Math.PI * 0.5;
+          let rFactor = Math.cos(ang);
+          let yFactor = Math.sin(ang);
+          if (profile === 'catenary') {
+            rFactor = Math.pow(Math.cos(ang), 1.08) * (1 - 0.06 * u);
+            yFactor = Math.pow(Math.sin(ang), 0.90);
+          } else if (profile === 'elliptical') {
+            rFactor = Math.pow(Math.cos(ang), 0.82);
+            yFactor = Math.pow(Math.sin(ang), 0.76);
+          } else if (profile === 'low') {
+            rFactor = Math.pow(Math.cos(ang), 0.92);
+            yFactor = Math.pow(Math.sin(ang), 1.24);
+          } else if (profile === 'hemispherical') {
+            rFactor = Math.cos(ang);
+            yFactor = Math.sin(ang);
+          }
+          const wallTapering = wall * (1 - 0.42 * Math.pow(u, 1.15));
+          const rInner = Math.max(0.02, radius * rFactor);
+          const rOuter = Math.max(0.05, rInner + wallTapering);
+          const y = baseY + height * yFactor;
+          pts.push({ course: i, rOuter, rInner, y, baseY, topY: baseY + height });
+        }
+        return pts;
+      }
+
+      function radiusAtHeight(room, y) {
+        const pts = sampleDomeProfile(room.d / 2, room.h, room.curve, 24, room.wall || 0.38, room.drumHeight);
+        if (y <= pts[0].y) return { rInner: room.d / 2, rOuter: room.d / 2 + (room.wall || 0.38) };
+        if (y >= pts[pts.length - 1].y) return null;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          if (y >= a.y && y <= b.y) {
+            const t = (y - a.y) / Math.max(1e-4, b.y - a.y);
+            return { rInner: a.rInner + (b.rInner - a.rInner) * t, rOuter: a.rOuter + (b.rOuter - a.rOuter) * t };
+          }
+        }
+        return null;
+      }
+
+      function computeDiagnostics() {
+        const issues = [];
+        for (let i = 0; i < state.rooms.length; i++) {
+          for (let j = i + 1; j < state.rooms.length; j++) {
+            const a = state.rooms[i], b = state.rooms[j], dist = Math.hypot(b.x - a.x, b.z - a.z);
+            const clear = dist - (a.d + b.d) * 0.5, minClear = ((a.wall || 0.38) + (b.wall || 0.38)) * 0.5;
+            if (clear < -0.55) issues.push({ level: 'danger', ids: [a.id, b.id], targetId: a.id, text: `تداخل حاد بين "${a.name}" و"${b.name}" (${clear.toFixed(2)}م)`, mx: (a.x + b.x) / 2, mz: (a.z + b.z) / 2 });
+            else if (clear < minClear + 0.35) issues.push({ level: 'warn', ids: [a.id, b.id], targetId: a.id, text: `وادي تجميع مياه بين "${a.name}" و"${b.name}" — يُنصح بمزراب`, mx: (a.x + b.x) / 2, mz: (a.z + b.z) / 2 });
+          }
+        }
+        state.connections.forEach((c, idx) => {
+          const a = getRoom(c.fromId), b = getRoom(c.toId); if (!a || !b) return;
+          const recW = clamp((Math.min(a.d, b.d) * 0.32), 0.9, 1.8);
+          if ((c.width || 1.2) > recW + 0.45) issues.push({ level: 'warn', ids: [c.id], targetId: c.id, isConn: true, text: `ممر م${idx + 1} أعرض من الموصى به (${recW.toFixed(2)}م)`, mx: (a.x + b.x) / 2, mz: (a.z + b.z) / 2 });
+          if ((c.embedFrom || 0) > a.d * 0.38 || (c.embedTo || 0) > b.d * 0.38) {
+            issues.push({ level: 'warn', ids: [c.id], targetId: c.id, isConn: true, text: `ممر م${idx + 1}: دخول كبير داخل القبة قد يقلص المساحة الداخلية`, mx: (a.x + b.x) / 2, mz: (a.z + b.z) / 2 });
+          }
+        });
+        return issues;
+      }
+
+      function computeStructuralHealth() {
+        const alerts = [];
+        let score = 100;
+        const domeMetrics = state.rooms.map(r => {
+          const circ = Math.PI * r.d;
+          const openSpan = (r.openings || []).filter(o => o.type !== 'scupper').reduce((s, o) => s + (o.width || 1.0), 0);
+          const corrSpan = state.connections.filter(c => c.fromId === r.id || c.toId === r.id).reduce((s, c) => s + (c.width || 1.2) * 0.55, 0);
+          const weakPct = Math.min(100, Math.round(((openSpan + corrSpan) / Math.max(1, circ)) * 100));
+          const ratioHD = r.h / Math.max(0.5, r.d);
+          const wall = r.wall || 0.38;
+          const thermalMass = clamp(Math.round((wall * 155) + (100 - weakPct) * 0.25), 35, 99);
+          let status = 'آمن';
+          if (weakPct > 42 || ratioHD > 1.15 || (r.d > 4.6 && r.curve === 'low')) { status = 'حرج'; score -= 18; alerts.push({ level: 'danger', id: r.id, targetId: r.id, text: `قبة "${r.name}": ضعف جداري ${weakPct}% أو H/D=${ratioHD.toFixed(2)}` }); }
+          else if (weakPct > 28 || ratioHD < 0.52) { status = 'تنبيه'; score -= 8; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `قبة "${r.name}": نسبة فتحات ${weakPct}%` }); }
+          return { id: r.id, name: r.name, ratioHD: ratioHD.toFixed(2), weakPct, thermalMass, status };
+        });
+        state.rooms.forEach(r => {
+          const conns = state.connections.filter(c => c.fromId === r.id || c.toId === r.id);
+          if (conns.length >= 3) { score -= 6; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `تقاطع متعدد عند "${r.name}" (${conns.length} ممرات)` }); }
+          (r.openings || []).forEach(op => {
+            conns.forEach(c => {
+              const other = getRoom(c.fromId === r.id ? c.toId : c.fromId); if (!other) return;
+              const ang = Math.atan2(other.z - r.z, other.x - r.x);
+              if (Math.abs(Math.atan2(Math.sin(op.angle - ang), Math.cos(op.angle - ang))) < 0.25) { score -= 4; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `اختناق: فتحة "${CatalogRegistry.openTypes[op.type]}" قرب ممر في "${r.name}"` }); }
+            });
+          });
+        });
+        computeDiagnostics().forEach(w => { score -= (w.level === 'danger' ? 14 : 6); alerts.push(w); });
+        return { score: clamp(score, 25, 100), domeMetrics, alerts };
+      }
+
+      function computeBuildSheet() {
+        let netArea = 0, grossArea = 0, domeBags = 0, corrBags = 0, buttressBags = 0, totalWire = 0, totalEarthM3 = 0, archCount = 0, plasterArea = 0;
+        const domes = state.rooms.map(r => {
+          const rad = r.d / 2, wt = r.wall || 0.38;
+          const courses = Math.max(10, Math.round((r.h + 0.22) / BAG_COURSE_H));
+          const profile = sampleDomeProfile(rad, r.h, r.curve, courses, wt, r.drumHeight);
+          let circSum = 0;
+          profile.slice(0, -1).forEach(p => { circSum += 2 * Math.PI * ((p.rOuter + p.rInner) * 0.5); });
+          const bags = Math.ceil((circSum / 0.85) * state.wasteFactor);
+          const wire = Math.ceil(circSum * Math.ceil(courses / 2) * 2 * state.wasteFactor);
+          const area = Math.PI * rad * rad;
+          const doors = (r.openings || []).filter(o => o.type === 'door').length;
+          const bBags = doors * 18;
+          archCount += doors + (r.openings || []).filter(o => o.shape === 'arched' || o.shape === 'pointed').length;
+          plasterArea += circSum * BAG_COURSE_H * 1.15;
+          const earthM3 = bags * 0.042;
+          netArea += area; grossArea += Math.PI * (rad + wt) * (rad + wt);
+          domeBags += bags; buttressBags += bBags; totalWire += wire; totalEarthM3 += earthM3;
+          return { id: r.id, name: r.name, d: r.d, h: r.h, courses, bags, bBags, wire, earthM3: Number(earthM3.toFixed(1)), area: Number(area.toFixed(1)), openingsCount: (r.openings || []).length };
+        });
+
+        const corridorsDetail = state.connections.map((c, idx) => {
+          const a = getRoom(c.fromId), b = getRoom(c.toId); if (!a || !b) return null;
+          const geom = corridorGeom(c);
+          const len = geom ? geom.effectiveLen : Math.hypot(b.x - a.x, b.z - a.z);
+          const bags = Math.ceil(((len * ((c.width || 1.2) + 0.8) * 3.2) / 0.85) * state.wasteFactor);
+          const estCost = Math.round(bags * state.prices.bag);
+          corrBags += bags;
+          return {
+            id: c.id,
+            name: `ممر م${idx + 1} (${a.name}↔${b.name})`,
+            len: len.toFixed(2),
+            width: (c.width || 1.2).toFixed(2),
+            embedFrom: (c.embedFrom || 0).toFixed(2),
+            embedTo: (c.embedTo || 0).toFixed(2),
+            isOverride: c.lengthOverride !== null && c.lengthOverride !== undefined,
+            bags,
+            estCost
+          };
+        }).filter(Boolean);
+
+        const totalBags = domeBags + corrBags + buttressBags;
+        const earthM3 = Number((totalEarthM3 + corrBags * 0.042).toFixed(1));
+        const stabilizerTons = Number(((earthM3 * 1650 * (state.stabilizerPct / 100)) / 1000).toFixed(2));
+        const waterM3 = Number((earthM3 * 0.145).toFixed(1));
+        const pr = state.prices;
+        const costBags = totalBags * pr.bag;
+        const costWire = totalWire * pr.wirePerM;
+        const costStab = stabilizerTons * pr.stabilizerPerTon;
+        const costWater = waterM3 * pr.waterPerM3;
+        const costPlaster = plasterArea * pr.plasterPerM2;
+        const costFormwork = archCount * pr.formworkPerArch;
+        const estCost = Math.round(costBags + costWire + costStab + costWater + costPlaster + costFormwork);
+
+        return {
+          netArea: netArea.toFixed(1), grossArea: grossArea.toFixed(1),
+          domeBags, corrBags, buttressBags, totalBags, totalWire, earthM3,
+          stabilizerTons, waterM3, plasterArea: Math.round(plasterArea), archCount,
+          costBags: Math.round(costBags), costWire: Math.round(costWire), costStab: Math.round(costStab),
+          costWater: Math.round(costWater), costPlaster: Math.round(costPlaster), costFormwork: Math.round(costFormwork),
+          estCost, domes, corridorsDetail
+        };
+      }
+
+      function getSolarPreset(season) {
+        if (season === 'summer') return { sunDeg: 68, sunAzimuth: 180, label: 'الانقلاب الصيفي (68°)' };
+        if (season === 'winter') return { sunDeg: 26, sunAzimuth: 165, label: 'الانقلاب الشتوي (26°)' };
+        return { sunDeg: 47, sunAzimuth: 180, label: 'الاعتدال الربيعي/الخريفي (47°)' };
+      }
+
+      function computeWindFeedback() {
+        const windRad = (state.windDeg * Math.PI) / 180, wx = Math.cos(windRad), wz = Math.sin(windRad), notes = [];
+        state.rooms.forEach(r => (r.openings || []).forEach(op => {
+          if (op.type === 'door' && (Math.cos(op.angle) * -wx + Math.sin(op.angle) * -wz) > 0.72) notes.push(`مدخل "${r.name}" يواجه الرياح السائدة مباشرة.`);
+        }));
+        return notes;
+      }
+
+      function updateDock() {
+        const lbl = document.getElementById('dockLabel'), lockBtn = document.getElementById('dockLock');
+        if (selectedType === 'dome' && getRoom(selectedId)) {
+          const r = getRoom(selectedId);
+          document.body.classList.add('has-sel');
+          lbl.textContent = `${r.name} • Ø${r.d.toFixed(1)}م • H${r.h.toFixed(1)}م`;
+          lockBtn.textContent = r.locked ? '🔓 فتح' : '🔒 قفل';
+          lockBtn.style.display = '';
+        } else if (selectedType === 'connection' && getConn(selectedId)) {
+          const c = getConn(selectedId);
+          const geom = corridorGeom(c);
+          const lenStr = geom ? `${geom.effectiveLen.toFixed(2)}م` : '?';
+          document.body.classList.add('has-sel');
+          lbl.textContent = `ممر ${getRoom(c.fromId)?.name || '?'}↔${getRoom(c.toId)?.name || '?'} • طول ${lenStr}`;
+          lockBtn.style.display = 'none';
+        } else if (selectedType === 'opening' && selectedOpening) {
+          const r = getRoom(selectedOpening.roomId), op = r?.openings?.find(o => o.id === selectedOpening.opId);
+          if (r && op) { document.body.classList.add('has-sel'); lbl.textContent = `${CatalogRegistry.openTypes[op.type]} • ${r.name}`; lockBtn.style.display = 'none'; return; }
+          document.body.classList.remove('has-sel');
+        } else {
+          document.body.classList.remove('has-sel');
+        }
+      }
+
+      function clearSelection() { selectedType = null; selectedId = null; selectedOpening = null; updateDock(); render2D(); renderEntityStrip(); }
+      function selectDome(id) { if (!getRoom(id)) return; selectedType = 'dome'; selectedId = id; selectedOpening = null; updateDock(); render2D(); renderEntityStrip(); }
+      function selectCorridor(id) { if (!getConn(id)) return; selectedType = 'connection'; selectedId = id; selectedOpening = null; updateDock(); render2D(); renderEntityStrip(); }
+      function selectOpening(roomId, opId) {
+        const r = getRoom(roomId); if (!r || !r.openings.find(o => o.id === opId)) return;
+        selectedType = 'opening'; selectedId = roomId; selectedOpening = { roomId, opId }; updateDock(); render2D();
+      }
+
+      function focusSelected() {
+        if (selectedType === 'connection' && getConn(selectedId)) {
+          const c = getConn(selectedId), geom = corridorGeom(c);
+          if (geom) { viewBox.x = geom.midX - viewBox.w / 2; viewBox.y = geom.midY - viewBox.h / 2; applyViewBox(); }
+          switchView('2d'); return;
+        }
+        const r = getRoom(selectedId); if (!r) return;
+        viewBox.x = r.x - viewBox.w / 2; viewBox.y = r.z - viewBox.h / 2; applyViewBox();
+        if (viewMode === '3d') { orbitCenter.x = r.x; orbitCenter.z = r.z; targetOrbitDist = 11; }
+        else switchView('2d');
+        toast(`تركيز على: ${r.name}`);
+      }
+
+      document.getElementById('dockEdit').onclick = () => openSheet('edit');
+      document.getElementById('dockFocus').onclick = focusSelected;
+      document.getElementById('dockLock').onclick = () => {
+        const r = getRoom(selectedId); if (!r) return;
+        r.locked = !r.locked; syncAll(true, [r.id]); toast(r.locked ? 'تم قفل الحركة' : 'تم فتح الحركة');
+      };
+      document.getElementById('dockDel').onclick = () => {
+        if (selectedType === 'dome' && state.rooms.length > 1) {
+          pushHistory('حذف قبة', [selectedId]); state.rooms = state.rooms.filter(x => x.id !== selectedId); clearSelection(); syncAll(true);
+        } else if (selectedType === 'connection') {
+          pushHistory('حذف ممر', [selectedId]); state.connections = state.connections.filter(x => x.id !== selectedId); clearSelection(); syncAll(true);
+        } else if (selectedType === 'opening' && selectedOpening) {
+          const r = getRoom(selectedOpening.roomId); if (!r) return;
+          pushHistory('حذف فتحة', [r.id]); r.openings = r.openings.filter(o => o.id !== selectedOpening.opId); clearSelection(); syncAll(true, [r.id]);
+        }
+      };
+
+      function optimizeCorridors() {
+        if (state.rooms.length < 2) return;
+        pushHistory('تحسين الممرات', state.rooms.map(r => r.id));
+        const hub = getHub() || state.rooms[0], conns = [];
+        state.rooms.forEach(r => {
+          if (r.id === hub.id) return;
+          const recW = clamp(Math.min(hub.d, r.d) * 0.32, 0.9, 1.8);
+          conns.push(normalizeConn({ id: 'c_opt_' + r.id, fromId: hub.id, toId: r.id, type: 'straight', width: Number(recW.toFixed(2)), bend: 0, mat: 'plaster', embedFrom: 0.0, embedTo: 0.0, lengthOverride: null }));
+        });
+        state.connections = conns; syncAll(true); toast(`تم تحسين ${conns.length} ممرات`);
+      }
+
+      const ctxMenu = document.getElementById('contextMenu');
+      let lastTap = { time: 0, x: 0, y: 0, kind: null, metaKey: '' };
+      function cancelLongPress() {}
+      function checkDoubleTap(clientX, clientY, payload) {
+        const now = performance.now();
+        const metaKey = payload.kind + ':' + JSON.stringify(payload.meta || {});
+        const isDbl = (now - lastTap.time < 340) && Math.hypot(clientX - lastTap.x, clientY - lastTap.y) < 28 && lastTap.metaKey === metaKey;
+        lastTap = { time: now, x: clientX, y: clientY, kind: payload.kind, metaKey };
+        if (isDbl) {
+          lastTap.time = 0;
+          openContextMenu(payload.kind, payload.meta, clientX, clientY);
+          return true;
+        }
+        return false;
+      }
+      function closeContextMenu() { ctxMenu.classList.remove('open'); }
+      function openContextMenu(kind, meta, x, y) {
+        let title = '', items = [];
+        if (kind === 'dome') {
+          const r = getRoom(meta.roomId); if (!r) return; selectDome(r.id); title = `قبة: ${r.name}${r.locked ? ' 🔒' : ''}`;
+          items = [
+            { label: 'تعديل الخصائص', icon: '✏️', fn: () => openSheet('edit') },
+            { label: 'إنشاء ممر من هذه القبة', icon: '🔗', fn: () => openAddCorridorSheet(r.id) },
+            { label: `المنحنى: ${CatalogRegistry.curves[r.curve]?.split(' ')[0]}`, icon: '⌒', fn: () => { pushHistory('تغيير منحنى', [r.id]); r.curve = CURVE_KEYS[(CURVE_KEYS.indexOf(r.curve) + 1) % CURVE_KEYS.length]; syncAll(true, [r.id]); } },
+            { label: 'إضافة باب قياسي', icon: '🚪', fn: () => { pushHistory('إضافة باب', [r.id]); r.openings.push({ id: 'op_' + Date.now().toString(36), type: 'door', shape: 'arched', angle: 0, width: 1.0, height: 2.0 }); syncAll(true, [r.id]); } },
+            { label: 'إضافة مزراب وادي', icon: '💧', fn: () => { pushHistory('إضافة مزراب', [r.id]); r.openings.push({ id: 'op_' + Date.now().toString(36), type: 'scupper', shape: 'round', angle: Math.PI * 0.25, width: 0.22, height: 0.22, drainH: 2.1, highlight: true }); syncAll(true, [r.id]); } },
+            { label: r.locked ? 'فتح الحركة' : 'قفل الحركة', icon: r.locked ? '🔓' : '🔒', fn: () => { r.locked = !r.locked; syncAll(true); } },
+            { label: 'حذف القبة', icon: '🗑️', danger: true, fn: () => { if (state.rooms.length <= 1) return toast('لا يمكن حذف آخر قبة'); pushHistory('حذف قبة', [r.id]); state.rooms = state.rooms.filter(x => x.id !== r.id); clearSelection(); syncAll(true); } }
+          ];
+        } else if (kind === 'connection') {
+          const c = getConn(meta.connId); if (!c) return; selectCorridor(c.id); title = `ممر: ${getRoom(c.fromId)?.name || '?'} ↔ ${getRoom(c.toId)?.name || '?'}`;
+          items = [
+            { label: 'تعديل الممر والأطوال', icon: '✏️', fn: () => openSheet('edit') },
+            { label: 'توسيع العرض (+0.2م)', icon: '↔', fn: () => { pushHistory('توسيع ممر', [c.id]); c.width = clamp((c.width || 1.2) + 0.2, 0.8, 2.4); syncAll(true); } },
+            { label: 'تصفير الدخول والطول', icon: '↺', fn: () => { pushHistory('تصفير دخول ممر', [c.id]); c.embedFrom = 0; c.embedTo = 0; c.lengthOverride = null; syncAll(true); } },
+            { label: 'حذف الممر', icon: '🗑️', danger: true, fn: () => { pushHistory('حذف ممر', [c.id]); state.connections = state.connections.filter(x => x.id !== c.id); clearSelection(); syncAll(true); } }
+          ];
+        } else if (kind === 'opening' || kind === 'scupper') {
+          const r = getRoom(meta.roomId), op = r?.openings?.find(o => o.id === meta.opId); if (!r || !op) return; selectOpening(r.id, op.id); title = `${CatalogRegistry.openTypes[op.type]}: ${CatalogRegistry.openShapes[op.shape]}`;
+          items = [
+            { label: 'تعديل الفتحة', icon: '✏️', fn: () => openSheet('edit') },
+            { label: 'تدوير (+30°)', icon: '⟳', fn: () => { pushHistory('تدوير فتحة', [r.id]); op.angle = ((op.angle + Math.PI / 6 + Math.PI) % (Math.PI * 2)) - Math.PI; syncAll(true, [r.id]); } },
+            { label: 'حذف', icon: '🗑️', danger: true, fn: () => { pushHistory('حذف فتحة', [r.id]); r.openings = r.openings.filter(o => o.id !== op.id); clearSelection(); syncAll(true, [r.id]); } }
+          ];
+        } else {
+          title = 'أدوات المخطط';
+          items = [
+            { label: 'إنشاء ممر جديد', icon: '🔗', fn: () => openAddCorridorSheet() },
+            { label: 'إضافة قبة جديدة', icon: '＋', fn: () => quickAdd('dome') },
+            { label: 'استوديو الكميات والمواد', icon: '📦', fn: () => switchView('boq') },
+            { label: measureMode ? 'إيقاف القياس الحر' : 'تفعيل القياس الحر', icon: '📐', fn: toggleMeasureMode },
+            { label: 'تحسين الممرات تلقائياً', icon: '⚡', fn: optimizeCorridors }
+          ];
+        }
+        ctxMenu.innerHTML = `<div class="flex items-center justify-between pb-2 mb-1 border-b border-white/10 px-2"><span class="text-xs font-extrabold text-amber-300">${title}</span><button id="ctxClose" class="px-2 py-0.5 rounded bg-white/10 text-[10px]" type="button">✕</button></div>${items.map((it, i) => `<button type="button" data-ctx-i="${i}" class="ctx-item ${it.danger ? 'danger' : ''}"><span>${it.icon} ${it.label}</span><span>›</span></button>`).join('')}`;
+        const w = Math.min(276, window.innerWidth - 24);
+        ctxMenu.style.left = `${clamp(x - w / 2, 12, window.innerWidth - w - 12)}px`;
+        ctxMenu.style.top = `${clamp(y - 16, 12, window.innerHeight - 320)}px`;
+        ctxMenu.classList.add('open');
+        document.getElementById('ctxClose').onclick = closeContextMenu;
+        ctxMenu.querySelectorAll('[data-ctx-i]').forEach(b => { b.onclick = () => { const it = items[+b.dataset.ctxI]; closeContextMenu(); if (it?.fn) it.fn(); }; });
+      }
+      document.addEventListener('pointerdown', ev => { if (ctxMenu.classList.contains('open') && !ctxMenu.contains(ev.target)) closeContextMenu(); }, true);
+
+      // 2D SVG CAD Renderer
+      const svg = document.getElementById('svgPlan');
+      const gGrid = document.getElementById('planGrid'), gDiff = document.getElementById('planDiff'), gCorr = document.getElementById('planCorridors'), gCorrHit = document.getElementById('planCorridorHit'), gShells = document.getElementById('planShells');
+      const gStress = document.getElementById('planStress'), gInteriors = document.getElementById('planInteriors'), gOpen = document.getElementById('planOpenings'), gDims = document.getElementById('planDims');
+      const gGuides = document.getElementById('planGuides'), gValleys = document.getElementById('planValleys'), gWind = document.getElementById('planWind'), gMeasure = document.getElementById('planMeasure');
+      const gCutRef = document.getElementById('planCutRef'), gSel = document.getElementById('planSelection'), gHandles = document.getElementById('planHandles'), gLbl = document.getElementById('planLabels'), gMeta = document.getElementById('planMeta'), trimMask = document.getElementById('interiorTrimMask');
+      const viewBox = state.viewBox;
+      function applyViewBox() { svg.setAttribute('viewBox', `${viewBox.x.toFixed(3)} ${viewBox.y.toFixed(3)} ${viewBox.w.toFixed(3)} ${viewBox.h.toFixed(3)}`); saveState(); }
+      function fit2D() { viewBox.x = -11; viewBox.y = -9.5; viewBox.w = 22; viewBox.h = 19; applyViewBox(); }
+      applyViewBox();
+
+      function svgNode(tag, attrs) { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, String(attrs[k])); return n; }
+      function screenToWorld(cx, cy) { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; const ctm = svg.getScreenCTM(); if (!ctm) return { x: 0, y: 0 }; const wp = pt.matrixTransform(ctm.inverse()); return { x: wp.x, y: wp.y }; }
+
+      let finePrecisionMode = false;
+      function applySmartSnap(room, rawX, rawZ) {
+        activeGuides = [];
+        const step = finePrecisionMode ? 0.01 : (state.snapStep || 0.25);
+        let x = Math.round(rawX / step) * step;
+        let z = Math.round(rawZ / step) * step;
+        if (!state.smartSnap || finePrecisionMode) return { x, z };
+        const tol = Math.min(0.14, step * 0.65);
+        for (const other of state.rooms) {
+          if (other.id === room.id) continue;
+          if (Math.abs(rawX - other.x) < tol) { x = other.x; activeGuides.push({ x1: other.x, y1: -12, x2: other.x, y2: 12 }); }
+          if (Math.abs(rawZ - other.z) < tol) { z = other.z; activeGuides.push({ x1: -12, y1: other.z, x2: 12, y2: other.z }); }
+        }
+        return { x, z };
+      }
+
+      function render2D() {
+        try {
+          [gDiff, gCorr, gCorrHit, gShells, gStress, gInteriors, gOpen, gDims, gGuides, gValleys, gWind, gMeasure, gCutRef, gSel, gHandles, gLbl, gMeta, trimMask].forEach(g => { g.innerHTML = ''; });
+          gGrid.style.display = state.layers.grid ? '' : 'none';
+          const issues = computeDiagnostics(), health = computeStructuralHealth();
+          const fin = CatalogRegistry.finishes[state.finish] || CatalogRegistry.finishes.earth;
+
+          if (corridorPickMode && corridorPickFirstId) {
+            const rFirst = getRoom(corridorPickFirstId);
+            if (rFirst) {
+              gGuides.appendChild(svgNode('circle', { cx: rFirst.x, cy: rFirst.z, r: rFirst.d * 0.5 + 0.45, fill: 'none', stroke: '#0ea5e9', 'stroke-width': 0.14, 'stroke-dasharray': '0.35 0.2' }));
+            }
+          }
+
+          if (state.showDiff && state.baseline?.rooms) {
+            state.baseline.rooms.forEach(br => {
+              const cur = getRoom(br.id);
+              const changed = !cur || Math.hypot(cur.x - br.x, cur.z - br.z) > 0.15 || Math.abs(cur.d - br.d) > 0.15;
+              gDiff.appendChild(svgNode('circle', { cx: br.x, cy: br.z, r: br.d / 2 + (br.wall || 0.38), fill: 'none', stroke: changed ? '#e11d48' : '#64748b', 'stroke-width': 0.09, 'stroke-dasharray': '0.32 0.2' }));
+            });
+          }
+
+          if (state.layers.corridors) {
+            state.connections.forEach((c, idx) => {
+              const geom = corridorGeom(c); if (!geom) return;
+              const isSel = selectedType === 'connection' && selectedId === c.id, w = c.width || 1.2;
+              const hasWarn = issues.some(wItem => wItem.ids?.includes(c.id));
+              const fill = state.showHatch ? 'url(#hatchPlaster)' : (c.mat === 'stone' ? '#b8b0a3' : c.mat === 'earthbag' ? '#c9b08e' : '#f5ece0');
+              gCorr.appendChild(svgNode('path', { d: geom.d, fill: 'none', stroke: hasWarn ? '#dc2626' : (isSel ? '#0284c7' : '#3a3126'), 'stroke-width': w + (isSel ? 0.48 : 0.28), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+              gCorr.appendChild(svgNode('path', { d: geom.d, fill: 'none', stroke: fill, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': c.type === 'open' ? '0.32 0.14' : 'none' }));
+              gCorrHit.appendChild(svgNode('path', { d: geom.d, fill: 'none', stroke: 'transparent', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'pointer-events': 'all', 'data-conn-id': c.id, style: 'cursor:pointer;' }));
+              const b = svgNode('g', { 'data-conn-id': c.id, style: 'cursor:pointer;' });
+              b.appendChild(svgNode('circle', { cx: geom.midX, cy: geom.midY, r: isSel ? 0.44 : 0.33, fill: hasWarn ? '#dc2626' : (isSel ? '#0284c7' : '#1e293b'), stroke: '#f8fafc', 'stroke-width': 0.08 }));
+              const bt = svgNode('text', { x: geom.midX, y: geom.midY + 0.12, 'text-anchor': 'middle', 'font-size': 0.32, 'font-weight': '800', fill: '#fff' }); bt.textContent = `م${idx + 1}`; b.appendChild(bt);
+              gCorrHit.appendChild(b);
+
+              if (isSel) {
+                gSel.appendChild(svgNode('path', { d: geom.d, fill: 'none', stroke: '#38bdf8', 'stroke-width': 0.16, 'stroke-dasharray': '0.35 0.18', 'pointer-events': 'none' }));
+                gHandles.appendChild(svgNode('circle', { cx: geom.p1.x, cy: geom.p1.z, r: 0.26, fill: '#38bdf8', stroke: '#0f172a', 'stroke-width': 0.07, 'data-handle-conn': c.id, 'data-conn-end': 'from', style: 'cursor:grab;' }));
+                gHandles.appendChild(svgNode('circle', { cx: geom.p2.x, cy: geom.p2.z, r: 0.26, fill: '#14b8a6', stroke: '#0f172a', 'stroke-width': 0.07, 'data-handle-conn': c.id, 'data-conn-end': 'to', style: 'cursor:grab;' }));
+                gHandles.appendChild(svgNode('circle', { cx: geom.midX, cy: geom.midY, r: 0.22, fill: '#facc15', stroke: '#0f172a', 'stroke-width': 0.06, 'data-handle-conn': c.id, 'data-conn-end': 'bend', style: 'cursor:move;' }));
+                gSel.appendChild(svgNode('rect', { x: geom.midX - 0.85, y: geom.midY - 0.96, width: 1.7, height: 0.40, rx: 0.1, fill: 'rgba(15,23,42,0.92)', stroke: '#38bdf8', 'stroke-width': 0.04 }));
+                const lt = svgNode('text', { x: geom.midX, y: geom.midY - 0.67, 'text-anchor': 'middle', 'font-size': 0.24, 'font-weight': '800', fill: '#bae6fd' });
+                lt.textContent = `${geom.effectiveLen.toFixed(2)} م (${geom.embedFrom.toFixed(1)}/${geom.embedTo.toFixed(1)})`; gSel.appendChild(lt);
+              }
+            });
+          }
+
+          if (state.trimOverlaps) {
+            trimMask.appendChild(svgNode('rect', { x: -120, y: -120, width: 240, height: 240, fill: 'white' }));
+            state.rooms.forEach(r => trimMask.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2, fill: 'black' })));
+          }
+          const shellLayer = svgNode('g', state.trimOverlaps ? { mask: 'url(#interiorTrimMask)' } : {});
+          state.rooms.forEach(r => {
+            const wt = (r.wall || 0.38) * (r.isHub ? 1.08 : 1.0);
+            const wallFill = state.xrayMode ? 'rgba(56,189,248,0.22)' : (state.showHatch ? fin.hatch : (r.isHub ? '#cbb088' : '#b8976e'));
+            shellLayer.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2 + wt, fill: wallFill, stroke: '#2c231a', 'stroke-width': 0.11 }));
+            shellLayer.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2 + 0.05, fill: 'none', stroke: 'rgba(255,255,255,0.55)', 'stroke-width': 0.035 }));
+            if (state.connections.filter(c => c.fromId === r.id || c.toId === r.id).length >= 3) {
+              shellLayer.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2 + wt + 0.14, fill: 'none', stroke: '#f59e0b', 'stroke-width': 0.06, 'stroke-dasharray': '0.18 0.14' }));
+            }
+          });
+          gShells.appendChild(shellLayer);
+
+          if (state.showStress) {
+            health.domeMetrics.forEach(m => {
+              const r = getRoom(m.id); if (!r) return;
+              const col = m.status === 'حرج' ? 'rgba(239,68,68,0.34)' : m.status === 'تنبيه' ? 'rgba(245,158,11,0.28)' : 'rgba(20,184,166,0.18)';
+              gStress.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2 + (r.wall || 0.38) + 0.25, fill: col }));
+            });
+          }
+
+          state.rooms.forEach(r => {
+            const rad = r.d / 2, wt = r.wall || 0.38, hit = svgNode('g', { 'data-dome-id': r.id, style: 'cursor:pointer;' });
+            hit.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: rad, fill: state.xrayMode ? 'rgba(15,23,42,0.55)' : (r.isHub ? '#f7eedf' : '#fdfaf4'), stroke: state.trimOverlaps ? 'none' : '#5d4e3c', 'stroke-width': 0.05 }));
+            hit.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: rad + wt, fill: 'transparent' }));
+            gInteriors.appendChild(hit);
+
+            (r.openings || []).forEach(op => {
+              const isScup = op.type === 'scupper';
+              if (isScup && !state.layers.scuppers) return;
+              if (!isScup && !state.layers.openings) return;
+              const rr = rad + wt * 0.5, ox = r.x + Math.cos(op.angle) * rr, oy = r.z + Math.sin(op.angle) * rr, deg = (op.angle * 180) / Math.PI;
+              const isSelOp = selectedType === 'opening' && selectedOpening?.roomId === r.id && selectedOpening?.opId === op.id;
+              if (op.type === 'door') {
+                const gOp = svgNode('g', { transform: `translate(${ox},${oy}) rotate(${deg})`, 'data-op-room': r.id, 'data-op-id': op.id, 'data-op-kind': 'opening', style: 'cursor:pointer;' });
+                gOp.appendChild(svgNode('rect', { x: -wt * 0.55, y: -(op.width || 1.0) * 0.5, width: wt * 1.1, height: op.width || 1.0, rx: 0.05, fill: '#b45309', stroke: isSelOp ? '#38bdf8' : '#fef3c7', 'stroke-width': 0.06 }));
+                gOpen.appendChild(gOp);
+              } else if (op.type === 'window') {
+                const gOp = svgNode('g', { transform: `translate(${ox},${oy}) rotate(${deg})`, 'data-op-room': r.id, 'data-op-id': op.id, 'data-op-kind': 'opening', style: 'cursor:pointer;' });
+                gOp.appendChild(svgNode('rect', { x: -wt * 0.55, y: -(op.width || 0.9) * 0.5, width: wt * 1.1, height: op.width || 0.9, rx: 0.04, fill: '#0284c7', stroke: isSelOp ? '#fef08a' : '#e0f2fe', 'stroke-width': 0.06 }));
+                gOpen.appendChild(gOp);
+              } else {
+                gOpen.appendChild(svgNode('rect', { x: ox - 0.16, y: oy - 0.16, width: 0.32, height: 0.32, rx: 0.06, fill: '#0f766e', stroke: op.highlight || isSelOp ? '#fef08a' : '#ccfbf1', 'stroke-width': 0.06, 'data-op-room': r.id, 'data-op-id': op.id, 'data-op-kind': 'scupper', style: 'cursor:pointer;' }));
+              }
+            });
+
+            if (state.layers.labels) {
+              const t1 = svgNode('text', { x: r.x, y: r.z - 0.08, 'text-anchor': 'middle', 'font-size': r.isHub ? '0.35' : '0.45', 'font-weight': '800', fill: state.xrayMode ? '#f8fafc' : '#1f1b16' }); t1.textContent = `${r.name}${r.locked ? ' 🔒' : ''}`;
+              const t2 = svgNode('text', { x: r.x, y: r.z + 0.42, 'text-anchor': 'middle', 'font-size': '0.28', fill: state.xrayMode ? '#94a3b8' : '#645848' }); t2.textContent = `Ø${r.d.toFixed(1)} • ${r.curve}`;
+              gLbl.appendChild(t1); gLbl.appendChild(t2);
+            }
+            if (selectedType === 'dome' && selectedId === r.id) {
+              gSel.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: rad + wt + 0.18, fill: 'none', stroke: r.locked ? '#38bdf8' : '#d97706', 'stroke-width': 0.12, 'stroke-dasharray': '0.35 0.18' }));
+              gHandles.appendChild(svgNode('circle', { cx: r.x + rad, cy: r.z, r: 0.25, fill: '#e0ad5c', stroke: '#0f172a', 'stroke-width': 0.07, 'data-handle-radius': r.id, style: 'cursor:ew-resize;' }));
+            }
+            if (selectedType === 'opening' && selectedOpening?.roomId === r.id) {
+              const op = r.openings.find(o => o.id === selectedOpening.opId);
+              if (op) {
+                const rr = rad + wt + 0.45;
+                gHandles.appendChild(svgNode('circle', { cx: r.x + Math.cos(op.angle) * rr, cy: r.z + Math.sin(op.angle) * rr, r: 0.22, fill: '#38bdf8', stroke: '#0f172a', 'stroke-width': 0.06, 'data-handle-angle': r.id, 'data-handle-op': op.id, style: 'cursor:grab;' }));
+              }
+            }
+          });
+
+          if (state.layers.dims && selectedType === 'dome' && getRoom(selectedId)) {
+            const sel = getRoom(selectedId);
+            state.rooms.forEach(other => {
+              if (other.id === sel.id) return;
+              const dist = Math.hypot(other.x - sel.x, other.z - sel.z), clear = dist - (sel.d + other.d) * 0.5;
+              const recClear = clamp((Math.min(sel.d, other.d) * 0.32), 0.9, 1.8);
+              if (dist > 0.1 && dist < 11) {
+                gDims.appendChild(svgNode('line', { x1: sel.x, y1: sel.z, x2: other.x, y2: other.z, stroke: 'rgba(15,23,42,0.45)', 'stroke-width': 0.04, 'stroke-dasharray': '0.16 0.14' }));
+                const mx = (sel.x + other.x) / 2, my = (sel.z + other.z) / 2;
+                gDims.appendChild(svgNode('rect', { x: mx - 0.95, y: my - 0.24, width: 1.9, height: 0.42, rx: 0.1, fill: 'rgba(15,23,42,0.88)' }));
+                const dt = svgNode('text', { x: mx, y: my + 0.07, 'text-anchor': 'middle', 'font-size': 0.23, 'font-weight': '700', fill: clear < 0 ? '#fca5a5' : '#fde68a' });
+                dt.textContent = `${clear >= 0 ? '+' : ''}${clear.toFixed(2)}م (ممر ${recClear.toFixed(1)})`; gDims.appendChild(dt);
+              }
+            });
+          }
+
+          activeGuides.forEach(g => gGuides.appendChild(svgNode('line', { x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, stroke: '#0284c7', 'stroke-width': 0.06, 'stroke-dasharray': '0.28 0.16' })));
+
+          if (state.layers.valleys) issues.forEach(w => {
+            gValleys.appendChild(svgNode('circle', { cx: w.mx, cy: w.mz, r: 0.28, fill: w.level === 'danger' ? 'rgba(220,38,38,0.85)' : 'rgba(2,132,199,0.78)' }));
+            const ang = Math.atan2(w.mz, w.mx) + Math.PI * 0.5;
+            gValleys.appendChild(svgNode('line', { x1: w.mx, y1: w.mz, x2: w.mx + Math.cos(ang) * 0.95, y2: w.mz + Math.sin(ang) * 0.95, stroke: '#0284c7', 'stroke-width': 0.08, 'marker-end': 'url(#arrowDrain)' }));
+          });
+
+          if (state.showWind) {
+            const rad = (state.windDeg * Math.PI) / 180;
+            [-4, 0, 4].forEach(off => {
+              const perpX = -Math.sin(rad) * off, perpZ = Math.cos(rad) * off;
+              gWind.appendChild(svgNode('line', { x1: -Math.cos(rad) * 8.5 + perpX, y1: -Math.sin(rad) * 8.5 + perpZ, x2: Math.cos(rad) * 8.5 + perpX, y2: Math.sin(rad) * 8.5 + perpZ, stroke: 'rgba(13,148,136,0.45)', 'stroke-width': 0.07, 'stroke-dasharray': '0.45 0.25', 'marker-end': 'url(#arrowWind)' }));
+            });
+          }
+
+          if (measurePts.length >= 1) {
+            const p0 = measurePts[0];
+            gMeasure.appendChild(svgNode('circle', { cx: p0.x, cy: p0.y, r: 0.22, fill: '#0d9488', stroke: '#fff', 'stroke-width': 0.06 }));
+            if (measurePts.length === 2) {
+              const p1 = measurePts[1], dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+              gMeasure.appendChild(svgNode('circle', { cx: p1.x, cy: p1.y, r: 0.22, fill: '#0d9488', stroke: '#fff', 'stroke-width': 0.06 }));
+              gMeasure.appendChild(svgNode('line', { x1: p0.x, y1: p0.y, x2: p1.x, y2: p1.y, stroke: '#0f766e', 'stroke-width': 0.1, 'stroke-dasharray': '0.25 0.12' }));
+              const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+              gMeasure.appendChild(svgNode('rect', { x: mx - 0.85, y: my - 0.3, width: 1.7, height: 0.5, rx: 0.12, fill: '#0f172a' }));
+              const mt = svgNode('text', { x: mx, y: my + 0.07, 'text-anchor': 'middle', 'font-size': 0.32, 'font-weight': '800', fill: '#5eead4' });
+              mt.textContent = `${dist.toFixed(2)} م`; gMeasure.appendChild(mt);
+              document.getElementById('measureText').textContent = `المسافة: ${dist.toFixed(2)} م`;
+            }
+          }
+
+          if (state.section.axis === 'x') gCutRef.appendChild(svgNode('line', { x1: -12, y1: state.section.offset, x2: 12, y2: state.section.offset, stroke: '#0284c7', 'stroke-width': 0.07, 'stroke-dasharray': '0.4 0.22' }));
+          else if (state.section.axis === 'z') gCutRef.appendChild(svgNode('line', { x1: state.section.offset, y1: -12, x2: state.section.offset, y2: 12, stroke: '#0284c7', 'stroke-width': 0.07, 'stroke-dasharray': '0.4 0.22' }));
+
+          gMeta.appendChild(svgNode('line', { x1: -9.5, y1: 7.8, x2: -4.5, y2: 7.8, stroke: '#2b241c', 'stroke-width': 0.09 }));
+          const st = svgNode('text', { x: -7.0, y: 7.45, 'text-anchor': 'middle', 'font-size': 0.38, 'font-weight': '700', fill: '#2b241c' }); st.textContent = '5 م'; gMeta.appendChild(st);
+          const nt = svgNode('text', { x: -9.5, y: -7.4, 'text-anchor': 'middle', 'font-size': 0.45, 'font-weight': '800', fill: '#9a3412' }); nt.textContent = '▲ شمال'; gMeta.appendChild(nt);
+        } catch (err) { console.error('render2D error:', err); }
+      }
+
+      // 2D pointer state machine
+      const pointers = new Map();
+      let gestureMode = 'idle', draggingId = null, dragOffset = { x: 0, y: 0 }, dragPushed = false, prevPinch = null;
+      function getPinchData() { const v = [...pointers.values()]; return { dist: Math.hypot(v[1].x - v[0].x, v[1].y - v[0].y), midX: (v[0].x + v[1].x) / 2, midY: (v[0].y + v[1].y) / 2 }; }
+
+      function toggleMeasureMode() {
+        measureMode = !measureMode; measurePts = [];
+        document.body.classList.toggle('measure-on', measureMode);
+        document.getElementById('measureBtn').classList.toggle('active', measureMode);
+        document.getElementById('measureText').textContent = 'قياس حر: انقر نقطتين على المخطط';
+        render2D(); toast(measureMode ? 'أداة القياس الحر مفعّلة' : 'تم إيقاف القياس الحر');
+      }
+      document.getElementById('measureBtn').onclick = toggleMeasureMode;
+      document.getElementById('measureClear').onclick = () => { measurePts = []; document.getElementById('measureText').textContent = 'قياس حر: انقر نقطتين على المخطط'; render2D(); };
+
+      function createCorridorBetween(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return null;
+        const dup = state.connections.find(c => (c.fromId === fromId && c.toId === toId) || (c.fromId === toId && c.toId === fromId));
+        if (dup) {
+          selectCorridor(dup.id);
+          toast('يوجد ممر مسبق بين هاتين القبتين — تم تحديده');
+          return dup;
+        }
+        const nc = normalizeConn({ id: 'c_' + Date.now().toString(36), fromId, toId, type: 'straight', width: 1.2, bend: 0, mat: 'plaster', embedFrom: 0, embedTo: 0, lengthOverride: null });
+        pushHistory('إضافة ممر', [nc.id]);
+        state.connections.push(nc);
+        selectCorridor(nc.id);
+        syncAll(true);
+        toast(`تم إنشاء الممر بين ${getRoom(fromId)?.name} و ${getRoom(toId)?.name}`);
+        return nc;
+      }
+
+      svg.addEventListener('pointerdown', ev => {
+        if (ev.button === 2) return;
+        ev.preventDefault(); svg.setPointerCapture(ev.pointerId); pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (measureMode && pointers.size === 1) { const wp = screenToWorld(ev.clientX, ev.clientY); if (measurePts.length >= 2) measurePts = [wp]; else measurePts.push(wp); render2D(); return; }
+        if (pointers.size >= 2) { cancelLongPress(); gestureMode = 'pinch-pan'; draggingId = null; prevPinch = getPinchData(); return; }
+
+        const radHandle = ev.target?.closest?.('[data-handle-radius]');
+        if (radHandle) { gestureMode = 'resize-dome'; draggingId = radHandle.getAttribute('data-handle-radius'); dragPushed = false; return; }
+
+        const connHandle = ev.target?.closest?.('[data-handle-conn]');
+        if (connHandle) {
+          const cid = connHandle.getAttribute('data-handle-conn');
+          const cObj = getConn(cid);
+          if (!cObj) return;
+          gestureMode = 'drag-corridor-handle';
+          draggingId = cid;
+          dragConnHandle = connHandle.getAttribute('data-conn-end');
+          dragConnStartSnapshot = {
+            embedFrom: cObj.embedFrom ?? 0,
+            embedTo: cObj.embedTo ?? 0,
+            bend: cObj.bend ?? 0,
+            lengthOverride: cObj.lengthOverride ?? null
+          };
+          dragPushed = false;
+          return;
+        }
+
+        const angHandle = ev.target?.closest?.('[data-handle-angle]');
+        if (angHandle) { gestureMode = 'rotate-opening'; draggingId = angHandle.getAttribute('data-handle-radius') || angHandle.getAttribute('data-handle-angle'); dragPushed = false; return; }
+
+        const wpDown = screenToWorld(ev.clientX, ev.clientY);
+        const opEl = ev.target?.closest?.('[data-op-id]');
+        if (opEl) {
+          const rId = opEl.getAttribute('data-op-room'), oId = opEl.getAttribute('data-op-id');
+          const kind = opEl.getAttribute('data-op-kind') || 'opening';
+          selectOpening(rId, oId);
+          if (checkDoubleTap(ev.clientX, ev.clientY, { kind, meta: { roomId: rId, opId: oId } })) return;
+          if (state.mode !== 'field') { gestureMode = 'rotate-opening'; draggingId = rId; dragPushed = false; }
+          return;
+        }
+
+        const connEl = ev.target?.closest?.('[data-conn-id]');
+        if (connEl) {
+          const cid = connEl.getAttribute('data-conn-id');
+          selectCorridor(cid);
+          checkDoubleTap(ev.clientX, ev.clientY, { kind: 'connection', meta: { connId: cid } });
+          return;
+        }
+
+        const domeEl = ev.target?.closest?.('[data-dome-id]');
+        if (domeEl) {
+          const id = domeEl.getAttribute('data-dome-id'), room = getRoom(id);
+          if (corridorPickMode && state.mode !== 'field') {
+            if (!corridorPickFirstId) {
+              corridorPickFirstId = id;
+              selectDome(id);
+              toast(`اختر القبة الثانية لربطها مع "${room?.name}"`);
+              return;
+            } else if (corridorPickFirstId !== id) {
+              const firstId = corridorPickFirstId;
+              corridorPickMode = false;
+              corridorPickFirstId = null;
+              document.getElementById('addCorrBtn')?.classList.remove('active');
+              createCorridorBetween(firstId, id);
+              return;
+            }
+          }
+          if (checkDoubleTap(ev.clientX, ev.clientY, { kind: 'dome', meta: { roomId: id } })) return;
+          if (selectedType === 'dome' && selectedId === id && room && !room.locked && state.mode !== 'field') {
+            gestureMode = 'drag-dome'; draggingId = id; dragPushed = false;
+            dragOffset = { x: room.x - wpDown.x, y: room.z - wpDown.y };
+          } else {
+            gestureMode = 'pan-canvas'; draggingId = null;
+            dragOffset = { x: wpDown.x, y: wpDown.y };
+            selectDome(id);
+          }
+          return;
+        }
+
+        gestureMode = 'pan-canvas'; draggingId = null; dragPushed = false;
+        dragOffset = { x: wpDown.x, y: wpDown.y };
+        clearSelection();
+        checkDoubleTap(ev.clientX, ev.clientY, { kind: 'canvas', meta: {} });
+      });
+
+      svg.addEventListener('contextmenu', ev => {
+        ev.preventDefault();
+        const opEl = ev.target?.closest?.('[data-op-id]');
+        if (opEl) { openContextMenu(opEl.getAttribute('data-op-kind') || 'opening', { roomId: opEl.getAttribute('data-op-room'), opId: opEl.getAttribute('data-op-id') }, ev.clientX, ev.clientY); return; }
+        const connEl = ev.target?.closest?.('[data-conn-id]');
+        if (connEl) { openContextMenu('connection', { connId: connEl.getAttribute('data-conn-id') }, ev.clientX, ev.clientY); return; }
+        const domeEl = ev.target?.closest?.('[data-dome-id]');
+        if (domeEl) { openContextMenu('dome', { roomId: domeEl.getAttribute('data-dome-id') }, ev.clientX, ev.clientY); return; }
+        openContextMenu('canvas', {}, ev.clientX, ev.clientY);
+      });
+
+      svg.addEventListener('pointermove', ev => {
+        if (!pointers.has(ev.pointerId)) return; pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (gestureMode === 'pinch-pan' && pointers.size >= 2) {
+          const cur = getPinchData(); if (!prevPinch || prevPinch.dist < 10) { prevPinch = cur; return; }
+          const before = screenToWorld(prevPinch.midX, prevPinch.midY), scale = clamp(prevPinch.dist / cur.dist, 0.4, 2.5);
+          viewBox.w = clamp(viewBox.w * scale, 4, 80); viewBox.h = clamp(viewBox.h * scale, 3.5, 70); applyViewBox();
+          const after = screenToWorld(cur.midX, cur.midY); viewBox.x += before.x - after.x; viewBox.y += before.y - after.y; applyViewBox(); prevPinch = cur; return;
+        }
+        const wp = screenToWorld(ev.clientX, ev.clientY);
+        finePrecisionMode = Boolean(ev.shiftKey || ev.altKey);
+        const hStep = finePrecisionMode ? 0.01 : (state.snapStep || 0.25);
+        const snapH = (v) => Math.round(v / hStep) * hStep;
+        if (gestureMode === 'pan-canvas' && pointers.size === 1) {
+          viewBox.x += dragOffset.x - wp.x;
+          viewBox.y += dragOffset.y - wp.y;
+          applyViewBox();
+          return;
+        }
+        if (gestureMode === 'drag-dome' && pointers.size === 1 && draggingId) {
+          const room = getRoom(draggingId); if (!room || room.locked) return;
+          if (!dragPushed) { pushHistory(`نقل ${room.name}`, [room.id]); dragPushed = true; }
+          const snapped = applySmartSnap(room, wp.x + dragOffset.x, wp.y + dragOffset.y);
+          room.x = snapped.x; room.z = snapped.z; updateDock(); render2D();
+        } else if (gestureMode === 'resize-dome' && draggingId) {
+          const room = getRoom(draggingId); if (!room) return;
+          if (!dragPushed) { pushHistory(`تغيير قطر ${room.name}`, [room.id]); dragPushed = true; }
+          room.d = clamp(snapH(Math.hypot(wp.x - room.x, wp.y - room.z) * 2), 1.8, 6.8);
+          updateDock(); render2D();
+        } else if (gestureMode === 'drag-corridor-handle' && draggingId) {
+          const c = getConn(draggingId); const a = c && getRoom(c.fromId); const b = c && getRoom(c.toId);
+          if (!c || !a || !b) return;
+          if (!dragPushed) { pushHistory('تعديل طول/دخول الممر', [c.id]); dragPushed = true; }
+          const dx = b.x - a.x, dz = b.z - a.z, dist = Math.hypot(dx, dz) || 0.01;
+          const ux = dx / dist, uz = dz / dist, nx = -uz, nz = ux;
+          c.lengthOverride = null;
+          if (dragConnHandle === 'from') {
+            const proj = (wp.x - a.x) * ux + (wp.y - a.z) * uz;
+            const rawEmbed = (a.d * 0.5) - proj;
+            if (Number.isFinite(rawEmbed)) c.embedFrom = clamp(snapH(rawEmbed), -1.5, 2.5);
+          } else if (dragConnHandle === 'to') {
+            const proj = (b.x - wp.x) * ux + (b.y - wp.z) * uz;
+            const rawEmbed = (b.d * 0.5) - proj;
+            if (Number.isFinite(rawEmbed)) c.embedTo = clamp(snapH(rawEmbed), -1.5, 2.5);
+          } else if (dragConnHandle === 'bend') {
+            const midX = (a.x + b.x) * 0.5, midZ = (a.z + b.z) * 0.5;
+            const rawBend = (wp.x - midX) * nx + (wp.y - midZ) * nz;
+            if (Number.isFinite(rawBend)) c.bend = clamp(snapH(rawBend), -1.2, 1.2);
+          }
+          updateDock(); render2D();
+        } else if (gestureMode === 'rotate-opening' && selectedOpening) {
+          const room = getRoom(selectedOpening.roomId), op = room?.openings?.find(o => o.id === selectedOpening.opId);
+          if (!room || !op) return;
+          if (!dragPushed) { pushHistory('تدوير فتحة', [room.id]); dragPushed = true; }
+          let ang = Math.atan2(wp.y - room.z, wp.x - room.x);
+          if (!finePrecisionMode) {
+            const degStep = (15 * Math.PI) / 180;
+            const snappedAng = Math.round(ang / degStep) * degStep;
+            if (Math.abs(ang - snappedAng) < 0.045) ang = snappedAng;
+          }
+          op.angle = ang;
+          render2D();
+        }
+      });
+
+      function endPointer(ev) {
+        pointers.delete(ev.pointerId);
+        if (pointers.size < 2) { prevPinch = null; if (gestureMode === 'pinch-pan') { gestureMode = 'idle'; draggingId = null; } }
+        if (pointers.size === 0) {
+          activeGuides = [];
+          if (gestureMode === 'drag-dome' || gestureMode === 'resize-dome' || gestureMode === 'rotate-opening' || gestureMode === 'drag-corridor-handle') {
+            saveState(); rebuild3D(draggingId ? [draggingId] : null); updateJumps(); render2D(); renderBoq();
+          }
+          gestureMode = 'idle'; draggingId = null; dragConnHandle = null; dragConnStartSnapshot = null;
+        }
+      }
+      svg.addEventListener('pointerup', endPointer); svg.addEventListener('pointercancel', endPointer);
+      svg.addEventListener('wheel', ev => { ev.preventDefault(); const pt = screenToWorld(ev.clientX, ev.clientY), f = ev.deltaY > 0 ? 1.12 : 0.89; viewBox.w = clamp(viewBox.w * f, 6, 60); viewBox.h = clamp(viewBox.h * f, 5.2, 52); applyViewBox(); const after = screenToWorld(ev.clientX, ev.clientY); viewBox.x += pt.x - after.x; viewBox.y += pt.y - after.y; applyViewBox(); }, { passive: false });
+
+      function zoomBy(f) { const cx = viewBox.x + viewBox.w / 2, cy = viewBox.y + viewBox.h / 2; viewBox.w = clamp(viewBox.w * f, 6, 60); viewBox.h = clamp(viewBox.h * f, 5.2, 52); viewBox.x = cx - viewBox.w / 2; viewBox.y = cy - viewBox.h / 2; applyViewBox(); }
+      document.getElementById('zoomInBtn').onclick = () => zoomBy(0.82);
+      document.getElementById('zoomOutBtn').onclick = () => zoomBy(1.22);
+      document.getElementById('zoomFitBtn').onclick = fit2D;
+
+      // Sections X / Y / Z
+      const secRange = document.getElementById('secOffsetRange'), secOffsetLabel = document.getElementById('secOffsetLabel');
+      const secCoursesChk = document.getElementById('secCoursesChk'), secClipChk = document.getElementById('secClipChk'), svgSection = document.getElementById('svgSection');
+
+      function syncSectionControls() {
+        const ax = state.section.axis;
+        document.querySelectorAll('[data-sec-axis]').forEach(b => b.classList.toggle('active', b.dataset.secAxis === ax));
+        if (ax === 'y') { secRange.min = '0.2'; secRange.max = '4.2'; secRange.step = '0.1'; secRange.value = String(state.section.elevation); secOffsetLabel.textContent = `Y = ${state.section.elevation.toFixed(2)}م`; }
+        else { secRange.min = '-8'; secRange.max = '8'; secRange.step = '0.1'; secRange.value = String(state.section.offset); secOffsetLabel.textContent = `${ax.toUpperCase()} = ${state.section.offset.toFixed(2)}م`; }
+        secCoursesChk.checked = state.section.showCourses; secClipChk.checked = state.section.clip3d;
+        document.getElementById('secDatumBtn').classList.toggle('active', state.section.showDatum);
+        document.getElementById('secGhostBtn').classList.toggle('active', state.section.showGhost);
+        document.getElementById('secMeasureBtn').classList.toggle('active', measureSecMode);
+        document.getElementById('secSync3d').classList.toggle('active', state.section.clip3d);
+        document.getElementById('clip3dBtn').classList.toggle('active', state.section.clip3d);
+        document.getElementById('clipFlipBtn').classList.toggle('active', state.section.clipFlip);
+      }
+
+      document.getElementById('secDatumBtn').onclick = () => { state.section.showDatum = !state.section.showDatum; syncSectionControls(); saveState(); renderSection(); };
+      document.getElementById('secMeasureBtn').onclick = () => { measureSecMode = !measureSecMode; secMeasurePts = []; syncSectionControls(); toast(measureSecMode ? 'انقر نقطتين في المقطع للقياس' : 'تم إيقاف قياس المقطع'); };
+      svgSection.addEventListener('pointerdown', ev => {
+        if (!measureSecMode) return;
+        const pt = svgSection.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        const ctm = svgSection.getScreenCTM(); if (!ctm) return;
+        const wp = pt.matrixTransform(ctm.inverse());
+        if (secMeasurePts.length >= 2) secMeasurePts = [wp]; else secMeasurePts.push(wp);
+        renderSection();
+      });
+
+      document.querySelectorAll('[data-sec-axis]').forEach(b => b.onclick = () => { state.section.axis = b.dataset.secAxis; syncSectionControls(); applyClip3D(); saveState(); render2D(); renderSection(); });
+      document.getElementById('secGhostBtn').onclick = () => { state.section.showGhost = !state.section.showGhost; state.section.ghostAxis = state.section.axis === 'x' ? 'z' : 'x'; state.section.ghostOffset = state.section.offset; syncSectionControls(); saveState(); renderSection(); };
+      secRange.oninput = e => { const v = parseFloat(e.target.value); if (state.section.axis === 'y') state.section.elevation = v; else state.section.offset = v; syncSectionControls(); applyClip3D(); saveState(); render2D(); renderSection(); };
+      secCoursesChk.onchange = () => { state.section.showCourses = secCoursesChk.checked; saveState(); renderSection(); };
+      const toggleClip3D = () => { state.section.clip3d = !state.section.clip3d; syncSectionControls(); applyClip3D(); saveState(); toast(state.section.clip3d ? 'تم تفعيل مستوى القطع 3D' : 'تم إيقاف مستوى القطع 3D'); };
+      secClipChk.onchange = toggleClip3D; document.getElementById('secSync3d').onclick = toggleClip3D; document.getElementById('clip3dBtn').onclick = toggleClip3D;
+      document.getElementById('clipFlipBtn').onclick = () => { state.section.clipFlip = !state.section.clipFlip; syncSectionControls(); applyClip3D(); saveState(); toast('تم قلب اتجاه القطع 3D'); };
+      document.getElementById('secCenterSel').onclick = () => {
+        const r = getRoom(selectedId) || getHub(); if (!r) return;
+        if (state.section.axis === 'x') state.section.offset = r.z; else if (state.section.axis === 'z') state.section.offset = r.x; else state.section.elevation = clamp(r.h * 0.42, 0.4, 3.8);
+        syncSectionControls(); applyClip3D(); saveState(); render2D(); renderSection(); toast(`تم التوسيط على ${r.name}`);
+      };
+      document.getElementById('secExportSvg').onclick = () => {
+        const b = new Blob([new XMLSerializer().serializeToString(svgSection)], { type: 'image/svg+xml;charset=utf-8' });
+        const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `section-${state.section.axis}.svg`; a.click(); URL.revokeObjectURL(u);
+      };
+
+      function renderSection() {
+        try {
+          const s = svgSection; if (!s) return; s.innerHTML = '';
+          const ax = state.section.axis;
+          if (ax === 'y') {
+            s.setAttribute('viewBox', '-11 -9.5 22 19');
+            s.appendChild(svgNode('rect', { x: -11, y: -9.5, width: 22, height: 19, fill: '#0b1017' }));
+            state.rooms.forEach(r => {
+              const rads = radiusAtHeight(r, state.section.elevation); if (!rads) return;
+              const isSel = selectedType === 'dome' && selectedId === r.id;
+              s.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: rads.rOuter, fill: isSel ? 'rgba(56,189,248,0.34)' : 'rgba(224,173,92,0.28)', stroke: isSel ? '#38bdf8' : '#e0ad5c', 'stroke-width': isSel ? 0.14 : 0.08 }));
+              s.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: rads.rInner, fill: '#0f172a', stroke: '#38bdf8', 'stroke-width': 0.06 }));
+              const t = svgNode('text', { x: r.x, y: r.z + 0.1, 'text-anchor': 'middle', 'font-size': 0.35, fill: '#f8fafc' }); t.textContent = r.name.split(' ')[0]; s.appendChild(t);
+            });
+          } else {
+            s.setAttribute('viewBox', '-12 -0.6 24 6.2');
+            s.appendChild(svgNode('rect', { x: -12, y: 5.15, width: 24, height: 0.45, fill: 'rgba(120,83,46,0.35)' }));
+            s.appendChild(svgNode('line', { x1: -12, y1: 5.15, x2: 12, y2: 5.15, stroke: '#45b7a3', 'stroke-width': 0.07, 'stroke-dasharray': '0.25 0.18' }));
+            const nglLbl = svgNode('text', { x: -11.6, y: 5.05, 'font-size': 0.28, fill: '#99f6e4' }); nglLbl.textContent = 'NGL ±0.00'; s.appendChild(nglLbl);
+            if (state.section.showCourses) for (let y = 0.6; y <= 4.8; y += 0.6) s.appendChild(svgNode('line', { x1: -12, y1: 5.35 - y, x2: 12, y2: 5.35 - y, stroke: 'rgba(148,163,184,0.16)', 'stroke-width': 0.03 }));
+            if (state.section.showDatum) {
+              s.appendChild(svgNode('line', { x1: -12, y1: 5.35 - 2.1, x2: 12, y2: 5.35 - 2.1, stroke: 'rgba(250,204,21,0.55)', 'stroke-width': 0.05, 'stroke-dasharray': '0.35 0.2' }));
+              const dl = svgNode('text', { x: 11.6, y: 5.35 - 2.18, 'text-anchor': 'end', 'font-size': 0.26, fill: '#fde047' }); dl.textContent = 'عتبة 2.10م'; s.appendChild(dl);
+            }
+            if (state.section.showGhost) {
+              const gAx = state.section.ghostAxis;
+              state.rooms.forEach(r => {
+                const coord = gAx === 'x' ? r.x : r.z, pts = sampleDomeProfile(r.d / 2, r.h, r.curve, 16, r.wall || 0.38, r.drumHeight);
+                const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${(coord + p.rOuter).toFixed(2)} ${(5.35 - p.y).toFixed(2)}`).join(' ');
+                s.appendChild(svgNode('path', { d, fill: 'none', stroke: 'rgba(56,189,248,0.45)', 'stroke-width': 0.05, 'stroke-dasharray': '0.2 0.15' }));
+              });
+            }
+            state.connections.forEach((c, idx) => {
+              const geom = corridorGeom(c);
+              if (!geom) return;
+              const minC = ax === 'x' ? Math.min(geom.p1.z, geom.p2.z) - 0.8 : Math.min(geom.p1.x, geom.p2.x) - 0.8;
+              const maxC = ax === 'x' ? Math.max(geom.p1.z, geom.p2.z) + 0.8 : Math.max(geom.p1.x, geom.p2.x) + 0.8;
+              if (state.section.offset >= minC && state.section.offset <= maxC) {
+                const span = Math.max(0.6, Math.min(6, geom.effectiveLen));
+                s.appendChild(svgNode('rect', { x: (-span / 2).toFixed(2), y: (5.35 - 2.35).toFixed(2), width: span.toFixed(2), height: '2.35', rx: '0.18', fill: 'rgba(56,189,248,0.12)', stroke: 'rgba(56,189,248,0.55)', 'stroke-width': '0.05', 'stroke-dasharray': '0.18 0.12' }));
+                const ct = svgNode('text', { x: '0', y: (5.35 - 2.45).toFixed(2), 'text-anchor': 'middle', 'font-size': '0.26', fill: '#7dd3fc' });
+                ct.textContent = `م${idx + 1} (${geom.effectiveLen.toFixed(2)}م)`;
+                s.appendChild(ct);
+              }
+            });
+            state.rooms.forEach(r => {
+              const coord = ax === 'x' ? r.x : r.z, pts = sampleDomeProfile(r.d / 2, r.h, r.curve, 22, r.wall || 0.38, r.drumHeight);
+              const toY = y => 5.35 - y, polyOuter = [], polyInner = [], isSel = selectedType === 'dome' && selectedId === r.id;
+              pts.forEach(p => { polyOuter.push(`${(coord + p.rOuter).toFixed(2)},${toY(p.y).toFixed(2)}`); polyInner.push(`${(coord + p.rInner).toFixed(2)},${toY(p.y).toFixed(2)}`); });
+              for (let i = pts.length - 1; i >= 0; i--) { polyOuter.push(`${(coord - pts[i].rOuter).toFixed(2)},${toY(pts[i].y).toFixed(2)}`); polyInner.push(`${(coord - pts[i].rInner).toFixed(2)},${toY(pts[i].y).toFixed(2)}`); }
+              s.appendChild(svgNode('polygon', { points: polyOuter.join(' '), fill: isSel ? 'rgba(56,189,248,0.34)' : (r.isHub ? 'rgba(224,173,92,0.34)' : 'rgba(228,212,186,0.25)'), stroke: isSel ? '#38bdf8' : '#e2e8f0', 'stroke-width': isSel ? 0.12 : 0.06 }));
+              s.appendChild(svgNode('polygon', { points: polyInner.join(' '), fill: '#0f172a', stroke: '#38bdf8', 'stroke-width': 0.04 }));
+              const t = svgNode('text', { x: coord, y: toY(pts[pts.length - 1].topY) - 0.22, 'text-anchor': 'middle', 'font-size': 0.34, fill: '#f8fafc' }); t.textContent = `${r.name.split(' ')[0]} (${r.h.toFixed(1)}م)`; s.appendChild(t);
+            });
+          }
+
+          document.getElementById('secElevTable').innerHTML = `<table class="w-full text-[11px] text-right"><thead class="bg-slate-900 text-slate-300"><tr><th class="p-1.5">القبة</th><th class="p-1.5">القطر</th><th class="p-1.5">الجدار</th><th class="p-1.5">العتبة</th><th class="p-1.5">الذروة</th></tr></thead><tbody>${state.rooms.map(r => `<tr class="border-t border-white/5 ${selectedType==='dome'&&selectedId===r.id?'bg-sky-500/15':''}" data-sec-pick="${r.id}" style="cursor:pointer;"><td class="p-1.5 font-bold">${r.name}</td><td class="p-1.5">${r.d.toFixed(1)}م</td><td class="p-1.5">${(r.wall||0.38).toFixed(2)}م</td><td class="p-1.5">${(r.drumHeight || r.h * 0.42).toFixed(2)}م</td><td class="p-1.5">${r.h.toFixed(2)}م</td></tr>`).join('')}</tbody></table>`;
+          document.querySelectorAll('[data-sec-pick]').forEach(tr => tr.onclick = () => { selectDome(tr.dataset.secPick); renderSection(); });
+
+          const health = computeStructuralHealth();
+          document.getElementById('diagList').innerHTML = health.alerts.length ? health.alerts.map(w => `<button type="button" data-jump-target="${w.targetId||''}" data-jump-conn="${w.isConn?'1':''}" class="glass rounded-xl p-3 border ${w.level === 'danger' ? 'border-red-400/50 text-red-200' : 'border-amber-400/50 text-amber-200'} text-xs text-right hover:border-sky-400"><div>${w.text}</div><div class="text-[10px] text-sky-300 mt-1">انقر للانتقال والتركيز ›</div></button>`).join('') : `<div class="glass rounded-xl p-3 border border-teal-400/40 text-teal-200 text-xs">المخطط متوازن إنشائياً وزلزالياً.</div>`;
+          document.querySelectorAll('[data-jump-target]').forEach(btn => btn.onclick = () => {
+            const tid = btn.dataset.jumpTarget; if (!tid) return;
+            if (btn.dataset.jumpConn === '1') selectCorridor(tid); else selectDome(tid);
+            focusSelected();
+          });
+        } catch (err) { console.error('renderSection error:', err); }
+      }
+
+      function renderBoq() {
+        const host = document.getElementById('boqContainer'); if (!host) return;
+        const b = computeBuildSheet(), health = computeStructuralHealth(), pr = state.prices;
+        const warnIds = new Set(health.alerts.map(a => a.id).filter(Boolean));
+        const domeRows = b.domes.filter(d => boqFilter === 'all' || boqFilter === 'domes' || (boqFilter === 'warnings' && warnIds.has(d.id)));
+        const corrRows = (boqFilter === 'all' || boqFilter === 'corridors') ? b.corridorsDetail : [];
+
+        host.innerHTML = `
+          <div class="glass rounded-2xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-[#f9dfa4]">استوديو الكميات والمواد (BOQ & Materials)</h2>
+                <p class="text-[11px] text-slate-400">مرتبط حياً بالمخطط والمقاطع • نسبة الهدر ${Math.round((state.wasteFactor-1)*100)}% • التثبيت ${state.stabilizerPct}%</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="boqCsvBtn" class="chip teal" type="button">⬇ تصدير CSV</button>
+                <button id="boqPrintBtn" class="chip active" type="button">🖨️ طباعة</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div class="rounded-xl bg-white/5 border border-white/10 p-2.5"><div class="text-[10px] text-slate-400">إجمالي الأكياس</div><div class="text-base font-extrabold text-amber-200">${b.totalBags}</div></div>
+              <div class="rounded-xl bg-white/5 border border-white/10 p-2.5"><div class="text-[10px] text-slate-400">الأسلاك الشائكة</div><div class="text-base font-extrabold text-teal-200">${b.totalWire} م</div></div>
+              <div class="rounded-xl bg-white/5 border border-white/10 p-2.5"><div class="text-[10px] text-slate-400">التربة المدكوكة</div><div class="text-base font-extrabold text-sky-200">${b.earthM3} م³</div></div>
+              <div class="rounded-xl bg-white/5 border border-white/10 p-2.5"><div class="text-[10px] text-slate-400">المساحة الصافية</div><div class="text-base font-extrabold text-slate-100">${b.netArea} م²</div></div>
+              <div class="rounded-xl bg-amber-500/15 border border-amber-400/35 p-2.5 col-span-2 sm:col-span-1"><div class="text-[10px] text-amber-200">الكلفة التقديرية</div><div class="text-base font-extrabold text-amber-300">${b.estCost} ${state.currency}</div></div>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-sky-200">تفصيل العناصر (الممرات محسوبة بالطول الفعلي)</span>
+              <div class="seg-group">
+                <button data-boq-filter="all" class="seg-pill ${boqFilter==='all'?'active':''}" type="button">الكل</button>
+                <button data-boq-filter="domes" class="seg-pill ${boqFilter==='domes'?'active':''}" type="button">القباب</button>
+                <button data-boq-filter="corridors" class="seg-pill ${boqFilter==='corridors'?'active':''}" type="button">الممرات</button>
+                <button data-boq-filter="warnings" class="seg-pill ${boqFilter==='warnings'?'active':''}" type="button">التحذيرات</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-white/10 rounded-xl">
+              <table class="w-full text-right">
+                <thead class="bg-slate-900 text-slate-300"><tr><th class="p-2">العنصر</th><th class="p-2">الأبعاد / الدخول</th><th class="p-2">المداميك</th><th class="p-2">الأكياس</th><th class="p-2">التكلفة / الأسلاك</th><th class="p-2">إجراء</th></tr></thead>
+                <tbody>
+                  ${domeRows.map(d => `<tr class="border-t border-white/5 ${selectedType==='dome'&&selectedId===d.id?'bg-amber-500/15':''}">
+                    <td class="p-2 font-bold">${d.name}</td><td class="p-2">Ø${d.d.toFixed(1)}×H${d.h.toFixed(1)}</td><td class="p-2">${d.courses}</td><td class="p-2 text-amber-200">${d.bags + d.bBags}</td><td class="p-2">${d.wire} م</td><td class="p-2"><button type="button" data-boq-locate-dome="${d.id}" class="chip sky">🎯 تتبع</button></td>
+                  </tr>`).join('')}
+                  ${corrRows.map(c => `<tr class="border-t border-white/5 ${selectedType==='connection'&&selectedId===c.id?'bg-sky-500/15':''}">
+                    <td class="p-2 font-bold">${c.name}</td><td class="p-2">${c.len}م × ${c.width}م (دخول ${c.embedFrom}/${c.embedTo})</td><td class="p-2">—</td><td class="p-2 text-sky-200">${c.bags}</td><td class="p-2 text-amber-200">${c.estCost} ${state.currency}</td><td class="p-2"><button type="button" data-boq-locate-conn="${c.id}" class="chip sky">🎯 تتبع</button></td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        host.querySelectorAll('[data-boq-filter]').forEach(b => b.onclick = () => { boqFilter = b.dataset.boqFilter; renderBoq(); });
+        host.querySelectorAll('[data-boq-locate-dome]').forEach(b => b.onclick = () => { selectDome(b.dataset.boqLocateDome); focusSelected(); });
+        host.querySelectorAll('[data-boq-locate-conn]').forEach(b => b.onclick = () => { selectCorridor(b.dataset.boqLocateConn); focusSelected(); });
+        document.getElementById('boqPrintBtn').onclick = () => window.print();
+        document.getElementById('boqCsvBtn').onclick = () => {
+          const lines = ['البند,الأبعاد,المداميك,الأكياس,الأسلاك_م', ...b.domes.map(d => `"${d.name}",Ø${d.d}xH${d.h},${d.courses},${d.bags + d.bBags},${d.wire}`), ...b.corridorsDetail.map(c => `"${c.name}",${c.len}mx${c.width},-,${c.bags},0`)];
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = 'superadobe-v15-boq.csv'; a.click(); URL.revokeObjectURL(u);
+        };
+      }
+
+      // 3D Studio (Three.js r160)
+      const canvas3d = document.getElementById('canvas3d');
+      let scene, camera, renderer, sunLight, clipPlane, clipHelper, groups3d = {}, roomGroups3d = new Map(), bagLists = [], domeMeshes3d = [];
+      let orbitYaw = 0.72, orbitPitch = 0.52, orbitDist = 21, targetOrbitYaw = 0.72, targetOrbitPitch = 0.52, targetOrbitDist = 21;
+      const orbitCenter = { x: 0.8, y: 1.2, z: 0 }, walkPos = { x: 2.2, y: 1.65, z: 0 }, targetWalkPos = { x: 2.2, y: 1.65, z: 0 };
+      let walkYaw = Math.PI / 2, walkPitch = 0;
+
+      function setCamMode(next) {
+        camMode = next; document.body.classList.toggle('cam-orbit', next === 'orbit'); document.body.classList.toggle('cam-walk', next === 'walk');
+        document.getElementById('camOrbitBtn').classList.toggle('active', next === 'orbit'); document.getElementById('camWalkBtn').classList.toggle('active', next === 'walk');
+        if (next === 'walk') { const h = getHub(); if (h) { targetWalkPos.x = h.x; targetWalkPos.z = h.z; walkPos.x = h.x; walkPos.z = h.z; } updateWalkZoneBadge(); }
+      }
+      document.getElementById('camOrbitBtn').onclick = () => setCamMode('orbit');
+      document.getElementById('camWalkBtn').onclick = () => setCamMode('walk');
+      document.querySelectorAll('#view3d [data-preset]').forEach(btn => btn.onclick = () => {
+        const p = btn.dataset.preset; setCamMode('orbit');
+        if (p === 'reset') { targetOrbitYaw = 0.72; targetOrbitPitch = 0.52; targetOrbitDist = 21; }
+        else if (p === 'top') { targetOrbitYaw = 0; targetOrbitPitch = 1.48; targetOrbitDist = 24; }
+        else if (p === 'front') { targetOrbitYaw = 0; targetOrbitPitch = 0.16; targetOrbitDist = 21; }
+        else if (p === 'side') { targetOrbitYaw = Math.PI * 0.5; targetOrbitPitch = 0.24; targetOrbitDist = 21; }
+      });
+      document.querySelectorAll('#view3d [data-solar]').forEach(btn => btn.onclick = () => {
+        const s = btn.dataset.solar, preset = getSolarPreset(s);
+        state.solarSeason = s; state.sunDeg = preset.sunDeg; state.sunAzimuth = preset.sunAzimuth;
+        applySun(); saveState(); toast(preset.label);
+      });
+      document.getElementById('bags3dBtn').onclick = () => { state.showBags3D = !state.showBags3D; document.getElementById('bags3dBtn').classList.toggle('active', state.showBags3D); applyLayers3D(); saveState(); };
+
+      function clearGroup(g) { if (g) while (g.children.length) g.remove(g.children[0]); }
+      function applyVertexGradient(geo, baseY, topY, isHub) {
+        const fin = CatalogRegistry.finishes[state.finish] || CatalogRegistry.finishes.earth;
+        const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
+        const low = new THREE.Color(isHub ? fin.buttress : fin.shellLow), mid = new THREE.Color(fin.shellMid), high = new THREE.Color(fin.shellHigh), c = new THREE.Color(), span = Math.max(0.5, topY - baseY);
+        for (let i = 0; i < pos.count; i++) { const t = clamp(pos.getY(i) / span, 0, 1); if (t < 0.45) c.lerpColors(low, mid, t / 0.45); else c.lerpColors(mid, high, (t - 0.45) / 0.55); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; }
+        geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      }
+
+      function applyClip3D() {
+        if (!renderer || !clipPlane) return;
+        if (!state.section.clip3d) { renderer.clippingPlanes = []; if (clipHelper) clipHelper.visible = false; return; }
+        const ax = state.section.axis, sign = state.section.clipFlip ? 1 : -1;
+        if (ax === 'x') clipPlane.set(new THREE.Vector3(0, 0, sign), sign * -state.section.offset);
+        else if (ax === 'z') clipPlane.set(new THREE.Vector3(sign, 0, 0), sign * -state.section.offset);
+        else clipPlane.set(new THREE.Vector3(0, sign, 0), sign * -state.section.elevation);
+        renderer.clippingPlanes = [clipPlane];
+        if (clipHelper) {
+          clipHelper.visible = true;
+          clipHelper.position.set(ax === 'z' ? state.section.offset : 0, ax === 'y' ? state.section.elevation : 2.2, ax === 'x' ? state.section.offset : 0);
+          clipHelper.rotation.set(ax === 'y' ? Math.PI / 2 : 0, ax === 'z' ? Math.PI / 2 : 0, 0);
+        }
+      }
+
+      function init3D() {
+        if (!window.THREE) { document.getElementById('fallback3d').classList.remove('hidden'); return; }
+        try {
+          scene = new THREE.Scene(); scene.background = new THREE.Color(0xd2dbe3); scene.fog = new THREE.FogExp2(0xd2dbe3, 0.011);
+          camera = new THREE.PerspectiveCamera(56, Math.max(1, canvas3d.clientWidth) / Math.max(1, canvas3d.clientHeight), 0.1, 160);
+          renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.localClippingEnabled = true;
+          clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+          clipHelper = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide }));
+          clipHelper.visible = false; scene.add(clipHelper);
+          scene.add(new THREE.HemisphereLight(0xfff9f0, 0x7c6a55, 0.85));
+          sunLight = new THREE.DirectionalLight(0xfff0d4, 2.25); sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048);
+          scene.add(sunLight); applySun();
+          const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: 0xb79b73, roughness: 0.98 }));
+          ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
+          ['plinth', 'bags', 'shells', 'corridors', 'openings', 'lights'].forEach(k => { groups3d[k] = new THREE.Group(); scene.add(groups3d[k]); });
+          const resize3D = () => { if (!camera || !renderer) return; const w = Math.max(1, canvas3d.clientWidth), h = Math.max(1, canvas3d.clientHeight); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); };
+          window.addEventListener('resize', resize3D); resize3D();
+          rebuild3D(); applyClip3D(); bind3DControls(); loop3D();
+        } catch (_) { document.getElementById('fallback3d').classList.remove('hidden'); }
+      }
+      function applySun() {
+        if (!sunLight) return;
+        const elev = (state.sunDeg * Math.PI) / 180, az = (state.sunAzimuth * Math.PI) / 180, dist = 28;
+        sunLight.position.set(Math.cos(elev) * Math.cos(az) * dist, Math.sin(elev) * dist, Math.cos(elev) * Math.sin(az) * dist);
+        sunLight.intensity = state.nightLights ? 0.35 : 2.25;
+        if (scene) scene.background = new THREE.Color(state.nightLights ? 0x0f172a : 0xd2dbe3);
+      }
+
+      function createOpeningShape(shape, w, h) {
+        const hw = w * 0.5, hh = h * 0.5;
+        const s = new THREE.Shape();
+        if (shape === 'round') {
+          const rad = Math.min(hw, hh);
+          s.absarc(0, 0, rad, 0, Math.PI * 2, false);
+          return s;
+        }
+        if (shape === 'arched') {
+          const archR = Math.min(hw, h * 0.35);
+          const wallH = Math.max(0.25, h - archR);
+          s.moveTo(-hw, -hh);
+          s.lineTo(hw, -hh);
+          s.lineTo(hw, -hh + wallH);
+          s.absarc(0, -hh + wallH, hw, 0, Math.PI, false);
+          s.lineTo(-hw, -hh);
+          return s;
+        }
+        if (shape === 'pointed') {
+          const wallH = h * 0.58;
+          s.moveTo(-hw, -hh);
+          s.lineTo(hw, -hh);
+          s.lineTo(hw, -hh + wallH);
+          s.quadraticCurveTo(hw * 0.85, hh * 0.88, 0, hh);
+          s.quadraticCurveTo(-hw * 0.85, hh * 0.88, -hw, -hh + wallH);
+          s.lineTo(-hw, -hh);
+          return s;
+        }
+        // rectangular / double / slit
+        s.moveTo(-hw, -hh);
+        s.lineTo(hw, -hh);
+        s.lineTo(hw, hh);
+        s.lineTo(-hw, hh);
+        s.closePath();
+        return s;
+      }
+
+      function createRainCanopy(shape, w, h, depth, bagMat) {
+        // بروز بسيط من نفس خامة المداميك (أكياس التربة) يطابق شكل الفتحة دون تدوير خاطئ
+        const canopy = new THREE.Group();
+        const hw = w * 0.5, hh = h * 0.5;
+        const proj = 0.13; // بروز بسيط للخارج
+        const thick = 0.11; // سماكة مدماك خفيفة
+
+        if (shape === 'round') {
+          const rad = Math.min(hw, hh) + 0.06;
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(rad, thick * 0.46, 10, 28, Math.PI),
+            bagMat
+          );
+          arch.position.set(0, 0, proj * 0.5);
+          arch.castShadow = true;
+          arch.receiveShadow = true;
+          canopy.add(arch);
+          return canopy;
+        }
+
+        if (shape === 'arched' || shape === 'pointed') {
+          const archR = hw + 0.04;
+          const archY = Math.max(0.05, hh - archR * 0.35);
+          const arch = new THREE.Mesh(
+            new THREE.TorusGeometry(archR, thick * 0.46, 10, 24, Math.PI),
+            bagMat
+          );
+          arch.position.set(0, archY, proj * 0.5);
+          arch.castShadow = true;
+          arch.receiveShadow = true;
+          canopy.add(arch);
+          return canopy;
+        }
+
+        // مستطيل / مزدوج / شق: عتبة علوية بارزة بخامة المداميك مع ميل تصريف بسيط
+        const lintel = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.12, thick, proj),
+          bagMat
+        );
+        lintel.position.set(0, hh + thick * 0.45, proj * 0.5);
+        lintel.rotation.x = 0.12;
+        lintel.castShadow = true;
+        lintel.receiveShadow = true;
+        canopy.add(lintel);
+
+        return canopy;
+      }
+
+      function buildRoom3D(r, mats) {
+        const rad = r.d / 2, wt = r.wall || 0.38, samples = sampleDomeProfile(rad, r.h, r.curve, 32, wt, r.drumHeight);
+        const baseY = samples[0].baseY, topY = samples[samples.length - 1].topY;
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(rad + wt + 0.14, rad + wt + 0.28, 0.24, 40), mats.stoneMat);
+        plinth.position.set(r.x, 0.1, r.z); plinth.receiveShadow = true; groups3d.plinth.add(plinth);
+
+        // حلقات الأكياس المدكوكة الواقعية (مضغوطة ومحدبة مع سلك شائك بين المداميك)
+        const list = [];
+        const courseStep = BAG_COURSE_H;
+        const totalCourses = Math.max(6, Math.min(samples.length - 1, Math.floor((r.h * 0.92) / courseStep)));
+        for (let i = 0; i < totalCourses; i++) {
+          const sp = samples[Math.min(samples.length - 1, i)];
+          const nextSp = samples[Math.min(samples.length - 1, i + 1)];
+          const ringR = (sp.rInner + sp.rOuter) * 0.5;
+          const wallThick = Math.max(0.08, sp.rOuter - sp.rInner);
+          const bagH = Math.max(0.06, Math.min(courseStep * 0.92, (nextSp.y - sp.y) * 0.96 || courseStep * 0.85));
+
+          const bagGeo = new THREE.TorusGeometry(ringR, wallThick * 0.46, 12, 48);
+          bagGeo.scale(1, 1, clamp(bagH / (wallThick * 0.92), 0.45, 1.35));
+          const bag = new THREE.Mesh(bagGeo, mats.bagMat);
+          bag.rotation.x = Math.PI / 2;
+          bag.position.set(r.x, sp.y + bagH * 0.42, r.z);
+          bag.castShadow = true;
+          bag.receiveShadow = true;
+          groups3d.bags.add(bag);
+          list.push(bag);
+
+          // حز فاصل داكن بين طبقات الأكياس لإبراز الحلقات
+          const seam = new THREE.Mesh(new THREE.TorusGeometry(sp.rOuter - 0.012, 0.014, 6, 48), mats.wireMat);
+          seam.rotation.x = Math.PI / 2;
+          seam.position.set(r.x, sp.y + bagH * 0.94, r.z);
+          groups3d.bags.add(seam);
+          list.push(seam);
+
+          if (i % 2 === 1) {
+            const wire = new THREE.Mesh(new THREE.TorusGeometry(sp.rOuter + 0.018, 0.013, 6, 48), mats.wireMat);
+            wire.rotation.x = Math.PI / 2;
+            wire.position.set(r.x, sp.y + bagH * 0.5, r.z);
+            groups3d.bags.add(wire);
+            list.push(wire);
+          }
+        }
+        bagLists.push(list);
+
+        // غلاف القبة المنحني من القاعدة
+        const geo = new THREE.LatheGeometry(samples.map(s => new THREE.Vector2(s.rOuter, s.y - baseY)), 48);
+        applyVertexGradient(geo, baseY, topY, r.isHub);
+        const shell = new THREE.Mesh(geo, mats.shellMat);
+        shell.position.set(r.x, baseY, r.z);
+        shell.castShadow = true;
+        shell.receiveShadow = true;
+        shell.userData.roomId = r.id;
+        groups3d.shells.add(shell);
+        domeMeshes3d.push(shell);
+
+        const pLight = new THREE.PointLight(0xffcf87, state.nightLights ? 3.5 : (r.isHub ? 1.55 : 1.1), r.d * 2.5);
+        pLight.position.set(r.x, r.h * 0.72, r.z);
+        groups3d.lights.add(pLight);
+
+        // فتحات حقيقية داخل الجدار (أبواب، شبابيك، مزاريب) مع شمسية مطر وأشكال (نصف دائرة، قنطرة، دائرة كاملة)
+        const openGroup = new THREE.Group();
+        openGroup.position.set(r.x, baseY, r.z);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2818, roughness: 0.72 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xf1e5d1, roughness: 0.62 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.78 });
+        const recessMat = new THREE.MeshStandardMaterial({ color: 0x16120e, roughness: 0.96 });
+        const scupperMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.35, roughness: 0.45 });
+
+        (r.openings || []).forEach(op => {
+          const shape = op.shape || (op.type === 'door' ? 'arched' : 'rectangular');
+          const w = op.width || (op.type === 'door' ? 1.0 : op.type === 'scupper' ? 0.24 : 0.95);
+          const h = op.height || (op.type === 'door' ? 2.0 : op.type === 'scupper' ? 0.24 : 0.95);
+          const yCenter = op.type === 'door' ? h * 0.5 : op.type === 'scupper' ? (op.drainH || 2.0) : 1.35;
+          const radsAtY = radiusAtHeight(r, yCenter) || { rInner: rad, rOuter: rad + wt };
+          const wallDepth = Math.max(0.24, (radsAtY.rOuter - radsAtY.rInner) + 0.16);
+          const surfR = radsAtY.rOuter;
+
+          const holder = new THREE.Group();
+          holder.rotation.y = -op.angle;
+
+          if (op.type === 'scupper') {
+            const spout = new THREE.Mesh(new THREE.BoxGeometry(wallDepth + 0.34, w, h), scupperMat);
+            spout.position.set(surfR - wallDepth * 0.4 + 0.18, yCenter, 0);
+            spout.castShadow = true;
+            holder.add(spout);
+          } else {
+            const openingGroup = new THREE.Group();
+            openingGroup.position.set(surfR - wallDepth * 0.5, yCenter, 0);
+            openingGroup.rotation.y = Math.PI / 2;
+
+            // تجويف الفتحة الحقيقي داخل الجدار (ExtrudeGeometry مع عمق الجدار)
+            const shape2D = createOpeningShape(shape, w, h);
+            const extrudeDepth = wallDepth * 0.92;
+            const recessGeo = new THREE.ExtrudeGeometry(shape2D, { depth: extrudeDepth, bevelEnabled: false });
+            recessGeo.translate(0, 0, -extrudeDepth * 0.5);
+            const recessMesh = new THREE.Mesh(recessGeo, recessMat);
+            openingGroup.add(recessMesh);
+
+            // إطار خارجي بارز يطابق شكل الفتحة (نصف دائرة / قنطرة / دائرة كاملة / مستطيل)
+            const frameGeo = new THREE.ExtrudeGeometry(shape2D, {
+              depth: 0.12,
+              bevelEnabled: true,
+              bevelThickness: 0.03,
+              bevelSize: 0.04,
+              bevelSegments: 2
+            });
+            const frameEdges = new THREE.EdgesGeometry(frameGeo);
+            const frameLines = new THREE.LineSegments(frameEdges, new THREE.LineBasicMaterial({ color: 0xfde68a }));
+            frameLines.position.set(0, 0, extrudeDepth * 0.45);
+            openingGroup.add(frameLines);
+
+            if (op.type === 'door') {
+              const leafW = Math.max(0.35, w * 0.88);
+              const leafGeo = new THREE.BoxGeometry(leafW, h * 0.95, 0.065);
+              const leaf = new THREE.Mesh(leafGeo, mats.woodMat);
+              const hingePivot = new THREE.Group();
+              hingePivot.position.set(-leafW * 0.5, -h * 0.02, extrudeDepth * 0.35);
+              leaf.position.set(leafW * 0.5, 0, 0);
+              hingePivot.add(leaf);
+              hingePivot.rotation.y = -0.68;
+              openingGroup.add(hingePivot);
+            } else {
+              const paneGeo = new THREE.ShapeGeometry(shape2D);
+              paneGeo.scale(0.92, 0.92, 1);
+              const pane = new THREE.Mesh(paneGeo, mats.glassMat);
+              pane.position.set(0, 0, 0.04);
+              openingGroup.add(pane);
+
+              if (shape !== 'round') {
+                const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.055, h * 0.92, 0.07), frameMat);
+                mullionV.position.set(0, 0, 0.07);
+                openingGroup.add(mullionV);
+              }
+
+              const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.08, 0.22), trimMat);
+              sill.position.set(0, -h * 0.5 - 0.02, extrudeDepth * 0.48);
+              openingGroup.add(sill);
+            }
+
+            // بروز علوي من نفس خامة المداميك (bagMat) مطابق لاتجاه الفتحة
+            const canopy = createRainCanopy(shape, w, h, wallDepth, mats.bagMat);
+            canopy.position.set(0, 0, extrudeDepth * 0.5);
+            openingGroup.add(canopy);
+
+            holder.add(openingGroup);
+          }
+          openGroup.add(holder);
+        });
+        groups3d.openings.add(openGroup);
+        roomGroups3d.set(r.id, { plinth, shell, pLight, openGroup });
+      }
+
+      function rebuild3D(affectedIds = null) {
+        try {
+          if (!window.THREE || !scene) return;
+          const fin = CatalogRegistry.finishes[state.finish] || CatalogRegistry.finishes.earth;
+          const mats = {
+            stoneMat: new THREE.MeshStandardMaterial({ color: 0x8f8578, roughness: 0.92 }),
+            bagMat: new THREE.MeshStandardMaterial({ color: fin.bag, roughness: 0.95 }),
+            wireMat: new THREE.MeshStandardMaterial({ color: 0x353940, metalness: 0.7, roughness: 0.55 }),
+            shellMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: THREE.DoubleSide, transparent: state.xrayMode, opacity: state.xrayMode ? 0.36 : 1 }),
+            buttressMat: new THREE.MeshStandardMaterial({ color: fin.buttress, roughness: 0.94 }),
+            woodMat: new THREE.MeshStandardMaterial({ color: 0x674429, roughness: 0.72 }),
+            glassMat: new THREE.MeshStandardMaterial({ color: 0x8ec1d4, roughness: 0.14, transparent: true, opacity: 0.45 })
+          };
+          if (!affectedIds || !roomGroups3d.size) {
+            Object.values(groups3d).forEach(clearGroup); bagLists = []; domeMeshes3d = []; roomGroups3d.clear();
+            state.rooms.forEach(r => buildRoom3D(r, mats));
+          } else {
+            affectedIds.forEach(id => {
+              const prev = roomGroups3d.get(id);
+              if (prev) { groups3d.plinth.remove(prev.plinth); groups3d.shells.remove(prev.shell); groups3d.lights.remove(prev.pLight); groups3d.openings.remove(prev.openGroup); domeMeshes3d = domeMeshes3d.filter(m => m.userData.roomId !== id); }
+              const r = getRoom(id); if (r) buildRoom3D(r, mats);
+            });
+          }
+          clearGroup(groups3d.corridors);
+          state.connections.forEach(c => {
+            const geom = corridorGeom(c); if (!geom) return;
+            const pA = geom.p1, pB = geom.p2;
+            const w = c.width || 1.2, mat = c.mat === 'stone' ? mats.stoneMat : c.mat === 'earthbag' ? mats.bagMat : mats.buttressMat;
+            const seg = (p1, p2) => {
+              const len = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+              if (len < 0.05) return;
+              const ang = Math.atan2(p2.z - p1.z, p2.x - p1.x), cg = new THREE.Group();
+              const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.2, w + 0.18), mats.stoneMat); deck.position.set(len / 2, 0.1, 0); cg.add(deck);
+              if (c.type !== 'open') { const arch = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.52, w * 0.52, len, 14, 1, false, 0, Math.PI), mat); arch.rotation.z = Math.PI / 2; arch.position.set(len / 2, 2.0, 0); cg.add(arch); }
+              cg.position.set(p1.x, 0, p1.z); cg.rotation.y = -ang; groups3d.corridors.add(cg);
+            };
+            if (c.type === 'l-vault') { seg(pA, { x: pB.x, z: pA.z }); seg({ x: pB.x, z: pA.z }, pB); } else seg(pA, pB);
+          });
+          applyLayers3D(); applyCutaway3D();
+        } catch (err) { console.error('rebuild3D error:', err); }
+      }
+      function applyLayers3D() { if (!groups3d.plinth) return; groups3d.plinth.visible = state.layers.plinth; groups3d.bags.visible = state.layers.bags && state.showBags3D; groups3d.shells.visible = state.layers.shells; groups3d.corridors.visible = state.layers.corridors; groups3d.openings.visible = state.layers.openings || state.layers.scuppers; }
+      function applyCutaway3D() { if (!groups3d.shells) return; groups3d.shells.visible = state.layers.shells && state.cutRatio > 0.72; bagLists.forEach(list => { const max = Math.max(2, Math.floor(list.length * state.cutRatio)); list.forEach((m, i) => { m.visible = i < max; }); }); }
+
+      function raycast3DDome(cx, cy) {
+        if (!window.THREE || !camera || !domeMeshes3d.length) return null;
+        const rect = canvas3d.getBoundingClientRect(), ndc = new THREE.Vector2(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+        const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera); const hits = ray.intersectObjects(domeMeshes3d, false);
+        return hits[0]?.object?.userData?.roomId || null;
+      }
+
+      const ptr3 = new Map(); let last3 = { x: 0, y: 0 }, pinch3 = 0;
+      function bind3DControls() {
+        canvas3d.addEventListener('pointerdown', ev => {
+          if (ev.button === 2) return;
+          canvas3d.setPointerCapture(ev.pointerId); ptr3.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+          if (ptr3.size >= 2) { cancelLongPress(); const pts = [...ptr3.values()]; pinch3 = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1; return; }
+          last3 = { x: ev.clientX, y: ev.clientY };
+          const hitId = raycast3DDome(ev.clientX, ev.clientY);
+          if (hitId) selectDome(hitId);
+        });
+        canvas3d.addEventListener('pointermove', ev => {
+          if (!ptr3.has(ev.pointerId)) return; ptr3.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+          if (ptr3.size === 2 && camMode === 'orbit') { const pts = [...ptr3.values()], dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1; targetOrbitDist = clamp(targetOrbitDist * (pinch3 / dist), 6, 40); pinch3 = dist; return; }
+          const dx = ev.clientX - last3.x, dy = ev.clientY - last3.y; last3 = { x: ev.clientX, y: ev.clientY };
+          if (camMode === 'orbit' && ptr3.size === 1) { targetOrbitYaw -= dx * 0.007; targetOrbitPitch = clamp(targetOrbitPitch + dy * 0.007, 0.12, 1.48); }
+        });
+        const end3 = ev => { ptr3.delete(ev.pointerId); if (ptr3.size < 2) pinch3 = 0; };
+        canvas3d.addEventListener('pointerup', end3); canvas3d.addEventListener('pointercancel', end3);
+        canvas3d.addEventListener('wheel', ev => { ev.preventDefault(); if (camMode === 'orbit') targetOrbitDist = clamp(targetOrbitDist + ev.deltaY * 0.015, 6, 40); }, { passive: false });
+      }
+
+      const joyMove = { x: 0, y: 0 }, joyLook = { x: 0, y: 0 };
+      const keysDown = new Set();
+      window.addEventListener('keydown', ev => { if (viewMode === '3d') keysDown.add(ev.key.toLowerCase()); });
+      window.addEventListener('keyup', ev => keysDown.delete(ev.key.toLowerCase()));
+
+      function bindJoystick(zoneId, out) {
+        const zone = document.getElementById(zoneId), knob = zone.querySelector('.joy-knob');
+        let activeId = null;
+        const applyCurve = (v) => {
+          const mag = Math.min(1, Math.abs(v));
+          const dead = mag < 0.08 ? 0 : (mag - 0.08) / 0.92;
+          return Math.sign(v) * (dead * dead * 0.45 + dead * 0.55);
+        };
+        const update = (cx, cy) => {
+          const rect = zone.getBoundingClientRect(), r = rect.width * 0.36;
+          let dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
+          const len = Math.hypot(dx, dy); if (len > r) { dx = (dx / len) * r; dy = (dy / len) * r; }
+          knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+          out.x = applyCurve(dx / r); out.y = applyCurve(dy / r);
+        };
+        zone.addEventListener('pointerdown', ev => { ev.stopPropagation(); zone.setPointerCapture(ev.pointerId); activeId = ev.pointerId; update(ev.clientX, ev.clientY); });
+        zone.addEventListener('pointermove', ev => { if (ev.pointerId === activeId) update(ev.clientX, ev.clientY); });
+        const release = ev => { if (ev.pointerId === activeId) { activeId = null; out.x = 0; out.y = 0; knob.style.transform = 'translate(0,0)'; } };
+        zone.addEventListener('pointerup', release); zone.addEventListener('pointercancel', release);
+      }
+      bindJoystick('joyLeft', joyMove); bindJoystick('joyRight', joyLook);
+
+      function detectZoneAt(x, z) {
+        for (const r of state.rooms) { if (Math.hypot(x - r.x, z - r.z) <= r.d * 0.52 + 0.2) return r.name; }
+        for (let i = 0; i < state.connections.length; i++) {
+          const c = state.connections[i], a = getRoom(c.fromId), b = getRoom(c.toId); if (!a || !b) continue;
+          const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz || 0.01, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / len2, 0, 1);
+          if (Math.hypot(x - (a.x + t * dx), z - (a.z + t * dz)) <= (c.width || 1.2) * 0.6) return `ممر م${i + 1}`;
+        }
+        return 'فناء خارجي';
+      }
+      function updateWalkZoneBadge() { const el = document.getElementById('walkZoneBadge'); if (el) el.textContent = `الموقع الحالي: ${detectZoneAt(walkPos.x, walkPos.z)}`; }
+      function isInsideStructure(x, z) { return detectZoneAt(x, z) !== 'فناء خارجي'; }
+
+      let smoothWalkYaw = walkYaw, smoothWalkPitch = walkPitch;
+      let smoothOrbitCenter = { x: orbitCenter.x, y: orbitCenter.y, z: orbitCenter.z };
+
+      function loop3D() {
+        let prev = performance.now(), zoneTimer = 0;
+        function tick(now) {
+          requestAnimationFrame(tick);
+          if (viewMode !== '3d' || !renderer) { prev = now; return; }
+          const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+          const posEase = 1 - Math.exp(-14 * dt);
+          const rotEase = 1 - Math.exp(-16 * dt);
+
+          if (camMode === 'walk') {
+            let moveF = -joyMove.y, moveS = joyMove.x, turnX = joyLook.x, lookY = joyLook.y;
+            if (keysDown.has('w') || keysDown.has('arrowup')) moveF += 1;
+            if (keysDown.has('s') || keysDown.has('arrowdown')) moveF -= 1;
+            if (keysDown.has('d')) moveS += 1;
+            if (keysDown.has('a')) moveS -= 1;
+            if (keysDown.has('arrowleft')) turnX -= 0.85;
+            if (keysDown.has('arrowright')) turnX += 0.85;
+
+            walkYaw -= turnX * 2.1 * dt;
+            walkPitch = clamp(walkPitch - lookY * 1.35 * dt, -0.7, 0.7);
+            const fx = -Math.sin(walkYaw), fz = -Math.cos(walkYaw), rx = Math.cos(walkYaw), rz = -Math.sin(walkYaw);
+            const speed = keysDown.has('shift') ? 6.2 : 3.9;
+            const nx = clamp(targetWalkPos.x + (fx * moveF + rx * moveS) * speed * dt, -14, 14);
+            const nz = clamp(targetWalkPos.z + (fz * moveF + rz * moveS) * speed * dt, -14, 14);
+            if (isInsideStructure(nx, targetWalkPos.z)) targetWalkPos.x = nx;
+            if (isInsideStructure(targetWalkPos.x, nz)) targetWalkPos.z = nz;
+
+            walkPos.x += (targetWalkPos.x - walkPos.x) * posEase;
+            walkPos.z += (targetWalkPos.z - walkPos.z) * posEase;
+            const moveMag = Math.min(1, Math.hypot(moveF, moveS));
+            const bobY = walkPos.y + Math.sin(now * 0.011) * 0.035 * moveMag;
+            smoothWalkYaw += (walkYaw - smoothWalkYaw) * rotEase;
+            smoothWalkPitch += (walkPitch - smoothWalkPitch) * rotEase;
+
+            camera.position.set(walkPos.x, bobY, walkPos.z);
+            camera.lookAt(
+              walkPos.x - Math.sin(smoothWalkYaw) * Math.cos(smoothWalkPitch),
+              bobY + Math.sin(smoothWalkPitch),
+              walkPos.z - Math.cos(smoothWalkYaw) * Math.cos(smoothWalkPitch)
+            );
+            zoneTimer += dt; if (zoneTimer > 0.22) { zoneTimer = 0; updateWalkZoneBadge(); }
+          } else {
+            orbitYaw += (targetOrbitYaw - orbitYaw) * rotEase;
+            orbitPitch += (targetOrbitPitch - orbitPitch) * rotEase;
+            orbitDist += (targetOrbitDist - orbitDist) * posEase;
+            smoothOrbitCenter.x += (orbitCenter.x - smoothOrbitCenter.x) * posEase;
+            smoothOrbitCenter.y += (orbitCenter.y - smoothOrbitCenter.y) * posEase;
+            smoothOrbitCenter.z += (orbitCenter.z - smoothOrbitCenter.z) * posEase;
+            camera.position.set(
+              smoothOrbitCenter.x + orbitDist * Math.cos(orbitPitch) * Math.sin(orbitYaw),
+              smoothOrbitCenter.y + orbitDist * Math.sin(orbitPitch),
+              smoothOrbitCenter.z + orbitDist * Math.cos(orbitPitch) * Math.cos(orbitYaw)
+            );
+            camera.lookAt(smoothOrbitCenter.x, smoothOrbitCenter.y, smoothOrbitCenter.z);
+          }
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // CRUD & Sheets
+      function openAddCorridorSheet(preferredFromId) {
+        if (state.mode === 'field') return toast('وضع الموقع مقفل للتعديلات — بدّل إلى تصميم');
+        if (state.rooms.length < 2) return toast('أضف قبتين على الأقل لإنشاء ممر');
+        const hub = getHub();
+        const defaultFrom = (preferredFromId && getRoom(preferredFromId))
+          ? preferredFromId
+          : (selectedType === 'dome' && getRoom(selectedId) ? selectedId : hub?.id);
+        const candidates = state.rooms.filter(r => r.id !== defaultFrom);
+        const defaultTo = candidates[0]?.id || '';
+
+        closeContextMenu();
+        activeSheet = 'add_corridor';
+        document.body.classList.add('sheet-open');
+        sheetHost.classList.add('is-open');
+
+        sheetBody.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-extrabold text-amber-300 text-sm">إنشاء ممر جديد — اختيار القبتين</div>
+              <div class="text-[11px] text-slate-400">يمكنك أيضاً تفعيل "ربط بالنقر" والنقر على قبتين متتاليتين على المخطط</div>
+            </div>
+            <button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="text-slate-300">من قبة (البداية)
+              <select id="ncFrom" class="mt-1 w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-white">
+                ${state.rooms.map(r => `<option value="${r.id}" ${r.id === defaultFrom ? 'selected' : ''}>${r.name} (Ø${r.d.toFixed(1)}م)</option>`).join('')}
+              </select>
+            </label>
+            <label class="text-slate-300">إلى قبة (النهاية)
+              <select id="ncTo" class="mt-1 w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-white">
+                ${candidates.map(r => `<option value="${r.id}" ${r.id === defaultTo ? 'selected' : ''}>${r.name} (Ø${r.d.toFixed(1)}م)</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div id="ncQuickTargets" class="space-y-1.5"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <label class="text-slate-300">النمط
+              <select id="ncType" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">
+                ${Object.entries(CatalogRegistry.topologies).map(([k,v])=>`<option value="${k}" ${k==='crescent'?'selected':''}>${v}</option>`).join('')}
+              </select>
+            </label>
+            <label class="text-slate-300">العرض (م)
+              <input id="ncWidth" type="number" min="0.8" max="2.4" step="0.05" value="1.25" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+            </label>
+            <label class="text-slate-300">دخول البداية (م)
+              <input id="ncEmbedFrom" type="number" min="-1.5" max="2.5" step="0.05" value="0.0" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+            </label>
+            <label class="text-slate-300">دخول النهاية (م)
+              <input id="ncEmbedTo" type="number" min="-1.5" max="2.5" step="0.05" value="0.0" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+            </label>
+            <label class="text-slate-300">طول اختياري (م)
+              <input id="ncLenOverride" type="number" min="0.4" max="15" step="0.1" placeholder="تلقائي" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2">
+            <span id="ncPreview" class="text-teal-200 font-bold">الطول الفعلي المتوقع: —</span>
+            <div class="flex items-center gap-2">
+              <button id="ncPickMode" class="chip teal" type="button">🖱️ ربط بالنقر</button>
+              <button id="ncCreate" class="chip active" type="button">✓ إنشاء الممر</button>
+            </div>
+          </div>
+        `;
+
+        const fromSel = document.getElementById('ncFrom');
+        const toSel = document.getElementById('ncTo');
+        const quickBox = document.getElementById('ncQuickTargets');
+        const prevEl = document.getElementById('ncPreview');
+
+        const refreshPreview = () => {
+          const fromId = fromSel.value;
+          const others = state.rooms.filter(r => r.id !== fromId);
+          if (!others.some(r => r.id === toSel.value)) toSel.value = others[0]?.id || '';
+          toSel.innerHTML = others.map(r => `<option value="${r.id}" ${r.id === toSel.value ? 'selected' : ''}>${r.name} (Ø${r.d.toFixed(1)}م)</option>`).join('');
+          const a = getRoom(fromId);
+          quickBox.innerHTML = `<div class="text-[11px] text-slate-400">اختيار سريع للقبة المتصلة مع <b>${a?.name || ''}</b>:</div><div class="flex flex-wrap gap-1.5">` +
+            others.map(r => {
+              const dist = a ? Math.hypot(r.x - a.x, r.z - a.z).toFixed(2) : '0';
+              const exists = state.connections.some(c => (c.fromId === fromId && c.toId === r.id) || (c.fromId === r.id && c.toId === fromId));
+              const active = toSel.value === r.id;
+              return `<button type="button" data-pick-to="${r.id}" class="chip ${active ? 'active' : 'sky'}">${r.name} • ${dist}م${exists ? ' (مربوط)' : ''}</button>`;
+            }).join('') + `</div>`;
+          quickBox.querySelectorAll('[data-pick-to]').forEach(btn => { btn.onclick = () => { toSel.value = btn.dataset.pickTo; refreshPreview(); }; });
+          const lenVal = document.getElementById('ncLenOverride').value;
+          const g = corridorGeom(normalizeConn({
+            id: 'preview', fromId, toId: toSel.value,
+            type: document.getElementById('ncType').value,
+            width: parseFloat(document.getElementById('ncWidth').value) || 1.25,
+            bend: 0.35,
+            embedFrom: parseFloat(document.getElementById('ncEmbedFrom').value) || 0,
+            embedTo: parseFloat(document.getElementById('ncEmbedTo').value) || 0,
+            lengthOverride: lenVal ? parseFloat(lenVal) : null
+          }));
+          prevEl.textContent = g ? `المسافة المركزية: ${g.centerDist.toFixed(2)}م • الطول الفعلي: ${g.effectiveLen.toFixed(2)}م` : 'اختر قبتين مختلفتين';
+        };
+
+        fromSel.onchange = refreshPreview;
+        toSel.onchange = refreshPreview;
+        ['ncType', 'ncWidth', 'ncEmbedFrom', 'ncEmbedTo', 'ncLenOverride'].forEach(id => document.getElementById(id).addEventListener('input', refreshPreview));
+        refreshPreview();
+
+        document.getElementById('shClose').onclick = closeSheet;
+        document.getElementById('ncPickMode').onclick = () => {
+          corridorPickMode = true;
+          corridorPickFirstId = null;
+          document.getElementById('addCorrBtn')?.classList.add('active');
+          closeSheet();
+          render2D();
+          toast('انقر على القبة الأولى ثم القبة الثانية لإنشاء الممر');
+        };
+        document.getElementById('ncCreate').onclick = () => {
+          const fromId = fromSel.value, toId = toSel.value;
+          if (!fromId || !toId || fromId === toId) return toast('يجب اختيار قبتين مختلفتين');
+          const dup = state.connections.find(c => (c.fromId === fromId && c.toId === toId) || (c.fromId === toId && c.toId === fromId));
+          if (dup) { selectCorridor(dup.id); closeSheet(); return toast('يوجد ممر مسبق بين هاتين القبتين — تم تحديده'); }
+          const lenVal = document.getElementById('ncLenOverride').value;
+          const nc = normalizeConn({
+            id: 'c_' + Date.now().toString(36), fromId, toId,
+            type: document.getElementById('ncType').value,
+            width: parseFloat(document.getElementById('ncWidth').value) || 1.25,
+            bend: 0.35, mat: 'plaster',
+            embedFrom: parseFloat(document.getElementById('ncEmbedFrom').value) || 0,
+            embedTo: parseFloat(document.getElementById('ncEmbedTo').value) || 0,
+            lengthOverride: lenVal ? parseFloat(lenVal) : null
+          });
+          pushHistory('إضافة ممر', [nc.id]);
+          state.connections.push(nc);
+          selectCorridor(nc.id);
+          closeSheet();
+          syncAll(true);
+          toast(`تم إنشاء الممر بين ${getRoom(fromId)?.name} و ${getRoom(toId)?.name}`);
+        };
+      }
+
+      function quickAdd(kind) {
+        if (state.mode === 'field') return toast('وضع الموقع مقفل للتعديلات — بدّل إلى تصميم');
+        if (kind === 'dome') {
+          const h = getHub() || state.rooms[0], id = 'd_' + Date.now().toString(36);
+          pushHistory('إضافة قبة', [id]);
+          state.rooms.push(normalizeRoom({ id, name: `قبة ${state.rooms.length}`, d: 3.6, h: 3.2, x: snapGrid((h?.x || 0) + 3.6), z: snapGrid((h?.z || 0) + 1.2), isHub: false, curve: 'catenary', openings: [] }));
+          selectDome(id); toast('تمت إضافة قبة جديدة');
+        } else if (kind === 'corridor') {
+          openAddCorridorSheet(selectedType === 'dome' ? selectedId : getHub()?.id); return;
+        } else {
+          const r = (selectedType === 'dome' || selectedType === 'opening' ? getRoom(selectedId) : null) || getHub() || state.rooms[0]; if (!r) return;
+          const op = { id: 'op_' + Date.now().toString(36), type: kind, shape: kind === 'door' ? 'arched' : kind === 'scupper' ? 'round' : 'pointed', angle: 0, width: kind === 'door' ? 1.0 : kind === 'scupper' ? 0.22 : 0.95, height: kind === 'door' ? 2.0 : kind === 'scupper' ? 0.22 : 0.95, drainH: 2.1, highlight: kind === 'scupper' };
+          pushHistory(`إضافة ${CatalogRegistry.openTypes[kind]}`, [r.id]); r.openings.push(op); selectOpening(r.id, op.id); toast(`تمت إضافة ${CatalogRegistry.openTypes[kind]}`);
+        }
+        syncAll(true);
+      }
+
+      const sheetHost = document.getElementById('sheetHost'), sheetBackdrop = document.getElementById('sheetBackdrop'), sheetBody = document.getElementById('sheetBody');
+      function openSheet(name) { closeContextMenu(); activeSheet = name; document.body.classList.add('sheet-open'); sheetHost.classList.add('is-open'); renderSheet(name); }
+      function closeSheet() { activeSheet = null; document.body.classList.remove('sheet-open'); sheetHost.classList.remove('is-open'); }
+
+      function renderSheet(name) {
+        try {
+          if (name === 'edit') {
+            if (selectedType === 'dome' && getRoom(selectedId)) {
+              const r = getRoom(selectedId);
+              const wVal = Number(r.wall ?? 0.38);
+              sheetBody.innerHTML = `
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-amber-300 text-sm">تعديل القبة: ${r.name}</span>
+                  <button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button>
+                </div>
+                <input id="edName" type="text" value="${r.name}" class="w-full rounded-xl bg-slate-900 border border-white/15 px-3 py-2 text-white" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between text-slate-300">
+                      <span>القطر (م)</span>
+                      <input id="edDNum" type="number" min="1.2" max="15" step="0.05" value="${r.d.toFixed(2)}" class="w-24 rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-white text-left font-bold" />
+                    </div>
+                    <input id="edD" type="range" min="1.8" max="6.8" step="0.1" value="${clamp(r.d, 1.8, 6.8)}" class="w-full accent-[#e0ad5c]" />
+                  </div>
+                  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between text-slate-300">
+                      <span>الارتفاع (م)</span>
+                      <input id="edHNum" type="number" min="1.5" max="10" step="0.05" value="${r.h.toFixed(2)}" class="w-24 rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-white text-left font-bold" />
+                    </div>
+                    <input id="edH" type="range" min="2.2" max="4.8" step="0.1" value="${clamp(r.h, 2.2, 4.8)}" class="w-full accent-[#e0ad5c]" />
+                  </div>
+                  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between text-slate-300">
+                      <span>سمك الجدار (م)</span>
+                      <input id="edWNum" type="number" min="0.2" max="1.2" step="0.02" value="${wVal.toFixed(2)}" class="w-24 rounded-lg bg-slate-900 border border-white/15 px-2 py-1 text-white text-left font-bold" />
+                    </div>
+                    <input id="edW" type="range" min="0.28" max="0.6" step="0.02" value="${clamp(wVal, 0.28, 0.6)}" class="w-full accent-[#e0ad5c]" />
+                  </div>
+                  <div class="rounded-xl bg-white/5 border border-white/10 p-2.5 space-y-1.5">
+                    <label class="text-slate-300 block">المنحنى
+                      <select id="edCurve" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">
+                        ${Object.entries(CatalogRegistry.curves).map(([k,v])=>`<option value="${k}" ${r.curve===k?'selected':''}>${v}</option>`).join('')}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-qadd="door" class="chip">＋ باب</button>
+                  <button type="button" data-qadd="window" class="chip">＋ شباك</button>
+                  <button type="button" data-qadd="scupper" class="chip sky">＋ مزراب</button>
+                  <button type="button" data-qadd="dome" class="chip active">＋ قبة</button>
+                  <button type="button" data-qadd="corridor" class="chip teal">＋ ممر</button>
+                </div>
+              `;
+              document.getElementById('shClose').onclick = closeSheet;
+              sheetBody.querySelectorAll('[data-qadd]').forEach(b => b.onclick = () => quickAdd(b.dataset.qadd));
+
+              const edName = document.getElementById('edName');
+              const edD = document.getElementById('edD'), edDNum = document.getElementById('edDNum');
+              const edH = document.getElementById('edH'), edHNum = document.getElementById('edHNum');
+              const edW = document.getElementById('edW'), edWNum = document.getElementById('edWNum');
+              const edCurve = document.getElementById('edCurve');
+
+              let editPushed = false;
+              const ensureHistory = (label) => {
+                if (!editPushed) { pushHistory(label, [r.id]); editPushed = true; }
+              };
+              const applyValues = (dVal, hVal, wVal, commit) => {
+                const nameVal = edName.value.trim() || r.name;
+                if (Number.isFinite(dVal) && dVal >= 1.2 && dVal <= 15) r.d = dVal;
+                if (Number.isFinite(hVal) && hVal >= 1.5 && hVal <= 10) { r.h = hVal; r.drumHeight = r.h * 0.42; }
+                if (Number.isFinite(wVal) && wVal >= 0.2 && wVal <= 1.2) r.wall = clamp(wVal, 0.24, 0.7);
+                r.name = nameVal;
+                r.curve = edCurve.value;
+                updateDock(); renderEntityStrip(); render2D(); renderSection(); renderBoq(); rebuild3D([r.id]); applyClip3D();
+                if (commit) saveState();
+              };
+
+              edD.oninput = () => { ensureHistory(`تعديل قطر ${r.name}`); const v = parseFloat(edD.value); edDNum.value = v.toFixed(2); applyValues(v, r.h, r.wall, false); };
+              edH.oninput = () => { ensureHistory(`تعديل ارتفاع ${r.name}`); const v = parseFloat(edH.value); edHNum.value = v.toFixed(2); applyValues(r.d, v, r.wall, false); };
+              edW.oninput = () => { ensureHistory(`تعديل جدار ${r.name}`); const v = parseFloat(edW.value); edWNum.value = v.toFixed(2); applyValues(r.d, r.h, v, false); };
+
+              const syncFromNum = (commit) => {
+                const dVal = parseFloat(edDNum.value);
+                const hVal = parseFloat(edHNum.value);
+                const wVal = parseFloat(edWNum.value);
+                if (Number.isFinite(dVal)) edD.value = String(clamp(dVal, 1.8, 6.8));
+                if (Number.isFinite(hVal)) edH.value = String(clamp(hVal, 2.2, 4.8));
+                if (Number.isFinite(wVal)) edW.value = String(clamp(wVal, 0.28, 0.6));
+                applyValues(dVal, hVal, wVal, commit);
+              };
+
+              [edDNum, edHNum, edWNum].forEach(inp => {
+                inp.addEventListener('input', () => { ensureHistory(`تعديل مقاسات ${r.name}`); syncFromNum(false); });
+                inp.addEventListener('change', () => { ensureHistory(`تعديل مقاسات ${r.name}`); syncFromNum(true); editPushed = false; });
+              });
+              [edD, edH, edW].forEach(rng => rng.addEventListener('change', () => { saveState(); editPushed = false; }));
+              edName.addEventListener('change', () => { pushHistory(`تعديل ${r.name}`, [r.id]); applyValues(r.d, r.h, r.wall, true); });
+              edCurve.addEventListener('change', () => { pushHistory(`تعديل منحنى ${r.name}`, [r.id]); applyValues(r.d, r.h, r.wall, true); });
+              return;
+            }
+            if (selectedType === 'connection' && getConn(selectedId)) {
+              const c = getConn(selectedId);
+              const fromName = getRoom(c.fromId)?.name || '?';
+              const toName = getRoom(c.toId)?.name || '?';
+              const geom = corridorGeom(c);
+              const actualLen = geom ? geom.effectiveLen.toFixed(2) : '0.00';
+              const embedF = Number(c.embedFrom ?? 0);
+              const embedT = Number(c.embedTo ?? 0);
+              const overrideVal = (c.lengthOverride !== null && c.lengthOverride !== undefined) ? Number(c.lengthOverride).toFixed(2) : '';
+
+              sheetBody.innerHTML = `
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sky-300 text-sm">تعديل الممر: ${fromName} ↔ ${toName}</span>
+                  <button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button>
+                </div>
+                <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 p-2.5 flex items-center justify-between">
+                  <span class="text-slate-200 font-bold">الطول الفعلي المحسوب لحظياً:</span>
+                  <span id="cActualLenVal" class="text-sm font-extrabold text-sky-300">${actualLen} م</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="text-slate-300">من قبة (البداية)
+                    <select id="cFrom" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">${state.rooms.map(r=>`<option value="${r.id}" ${c.fromId===r.id?'selected':''}>${r.name}</option>`).join('')}</select>
+                  </label>
+                  <label class="text-slate-300">إلى قبة (النهاية)
+                    <select id="cTo" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">${state.rooms.map(r=>`<option value="${r.id}" ${c.toId===r.id?'selected':''}>${r.name}</option>`).join('')}</select>
+                  </label>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="text-slate-300">النمط<select id="cType" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">${Object.entries(CatalogRegistry.topologies).map(([k,v])=>`<option value="${k}" ${c.type===k?'selected':''}>${v}</option>`).join('')}</select></label>
+                  <label class="text-slate-300">الخامة<select id="cMat" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">${Object.entries(CatalogRegistry.corrMats).map(([k,v])=>`<option value="${k}" ${c.mat===k?'selected':''}>${v}</option>`).join('')}</select></label>
+                  <label class="text-slate-300">العرض: <b id="cWidthLbl">${(c.width||1.2).toFixed(2)}م</b><input id="cWidth" type="range" min="0.8" max="2.4" step="0.05" value="${c.width||1.2}" class="w-full accent-sky-400" /></label>
+                  <label class="text-slate-300">الانحناء: <b id="cBendLbl">${(c.bend||0).toFixed(2)}</b><input id="cBend" type="range" min="-1.2" max="1.2" step="0.05" value="${c.bend||0}" class="w-full accent-sky-400" /></label>
+                </div>
+                <div class="rounded-xl bg-white/5 border border-white/10 p-3 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-amber-200">التحكم بالأطوال والدخول داخل القباب</span>
+                    <button id="cResetDepthBtn" type="button" class="chip">↺ تصفير الإعدادات (تلقائي)</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="text-slate-300">الدخول في قبة البداية (${fromName}): <b id="cEmbedFromLbl" class="text-sky-300">${embedF >= 0 ? '+' : ''}${embedF.toFixed(2)}م</b><input id="cEmbedFrom" type="range" min="-1.5" max="2.5" step="0.05" value="${embedF}" class="w-full accent-sky-400" /></label>
+                    <label class="text-slate-300">الدخول في قبة النهاية (${toName}): <b id="cEmbedToLbl" class="text-teal-300">${embedT >= 0 ? '+' : ''}${embedT.toFixed(2)}م</b><input id="cEmbedTo" type="range" min="-1.5" max="2.5" step="0.05" value="${embedT}" class="w-full accent-teal-400" /></label>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
+                    <label class="text-slate-300">طول الممر المستهدف (اختياري — بالأمتار)<input id="cLenOverride" type="number" min="0.4" max="15" step="0.1" placeholder="تلقائي حسب المسافة" value="${overrideVal}" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2.5 py-1.5 text-white" /></label>
+                    <label class="text-slate-300">ضبط سريع للطول المستهدف<input id="cLenOverrideRange" type="range" min="0.4" max="10" step="0.1" value="${overrideVal || actualLen}" class="w-full accent-amber-400" /></label>
+                  </div>
+                </div>
+              `;
+              document.getElementById('shClose').onclick = closeSheet;
+              const refreshLive = () => {
+                const g = corridorGeom(c);
+                const lbl = document.getElementById('cActualLenVal');
+                if (lbl && g) lbl.textContent = `${g.effectiveLen.toFixed(2)} م`;
+                updateDock(); render2D(); rebuild3D(); renderBoq(); saveState();
+              };
+              document.getElementById('cFrom').onchange = e => { if (e.target.value === c.toId) return toast('اختر قبتين مختلفتين'); pushHistory('تغيير بداية الممر', [c.id]); c.fromId = e.target.value; syncAll(true); };
+              document.getElementById('cTo').onchange = e => { if (e.target.value === c.fromId) return toast('اختر قبتين مختلفتين'); pushHistory('تغيير نهاية الممر', [c.id]); c.toId = e.target.value; syncAll(true); };
+              document.getElementById('cType').onchange = e => { pushHistory('نمط ممر', [c.id]); c.type = e.target.value; syncAll(true); };
+              document.getElementById('cMat').onchange = e => { pushHistory('خامة ممر', [c.id]); c.mat = e.target.value; syncAll(true); };
+              document.getElementById('cWidth').oninput = e => { c.width = parseFloat(e.target.value); document.getElementById('cWidthLbl').textContent = `${c.width.toFixed(2)}م`; refreshLive(); };
+              document.getElementById('cBend').oninput = e => { c.bend = parseFloat(e.target.value); document.getElementById('cBendLbl').textContent = `${c.bend.toFixed(2)}`; refreshLive(); };
+              document.getElementById('cEmbedFrom').oninput = e => { c.embedFrom = parseFloat(e.target.value); document.getElementById('cEmbedFromLbl').textContent = `${c.embedFrom >= 0 ? '+' : ''}${c.embedFrom.toFixed(2)}م`; refreshLive(); };
+              document.getElementById('cEmbedTo').oninput = e => { c.embedTo = parseFloat(e.target.value); document.getElementById('cEmbedToLbl').textContent = `${c.embedTo >= 0 ? '+' : ''}${c.embedTo.toFixed(2)}م`; refreshLive(); };
+              document.getElementById('cLenOverride').oninput = e => { const val = e.target.value.trim(); c.lengthOverride = val === '' ? null : clamp(parseFloat(val) || 0.4, 0.4, 15); if (c.lengthOverride !== null) document.getElementById('cLenOverrideRange').value = String(c.lengthOverride); refreshLive(); };
+              document.getElementById('cLenOverrideRange').oninput = e => { const val = parseFloat(e.target.value); c.lengthOverride = val; document.getElementById('cLenOverride').value = val.toFixed(2); refreshLive(); };
+              document.getElementById('cResetDepthBtn').onclick = () => { pushHistory('تصفير إعدادات الممر', [c.id]); c.embedFrom = 0.0; c.embedTo = 0.0; c.lengthOverride = null; syncAll(true); renderSheet('edit'); toast('تم تصفير الدخول والطول للوضع التلقائي'); };
+              return;
+            }
+            if (selectedType === 'opening' && selectedOpening) {
+              const r = getRoom(selectedOpening.roomId);
+              const op = r?.openings?.find(o => o.id === selectedOpening.opId);
+              if (r && op) {
+                const degVal = Math.round(((op.angle || 0) * 180) / Math.PI);
+                sheetBody.innerHTML = `
+                  <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-amber-300 text-sm">تعديل ${CatalogRegistry.openTypes[op.type] || 'فتحة'} — ${r.name}</span>
+                    <button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="text-slate-300">النوع
+                      <select id="opType" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">
+                        ${Object.entries(CatalogRegistry.openTypes).map(([k,v])=>`<option value="${k}" ${op.type===k?'selected':''}>${v}</option>`).join('')}
+                      </select>
+                    </label>
+                    <label class="text-slate-300">الشكل
+                      <select id="opShape" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white">
+                        ${Object.entries(CatalogRegistry.openShapes).map(([k,v])=>`<option value="${k}" ${op.shape===k?'selected':''}>${v}</option>`).join('')}
+                      </select>
+                    </label>
+                    <label class="text-slate-300">الزاوية (°): <b id="opAngLbl">${degVal}°</b>
+                      <input id="opAng" type="range" min="-180" max="180" step="5" value="${degVal}" class="w-full accent-sky-400" />
+                    </label>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <label class="text-slate-300">العرض (م)
+                      <input id="opW" type="number" min="0.2" max="2.6" step="0.05" value="${Number(op.width || 1.0).toFixed(2)}" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+                    </label>
+                    <label class="text-slate-300">الارتفاع (م)
+                      <input id="opH" type="number" min="0.2" max="2.8" step="0.05" value="${Number(op.height || 1.8).toFixed(2)}" class="mt-1 w-full rounded-lg bg-slate-900 border border-white/15 px-2 py-1.5 text-white" />
+                    </label>
+                  </div>
+                `;
+                document.getElementById('shClose').onclick = closeSheet;
+                const applyOp = () => {
+                  op.type = document.getElementById('opType').value;
+                  op.shape = document.getElementById('opShape').value;
+                  const aDeg = parseFloat(document.getElementById('opAng').value) || 0;
+                  op.angle = (aDeg * Math.PI) / 180;
+                  document.getElementById('opAngLbl').textContent = `${aDeg}°`;
+                  op.width = clamp(parseFloat(document.getElementById('opW').value) || 0.9, 0.2, 2.6);
+                  op.height = clamp(parseFloat(document.getElementById('opH').value) || 1.0, 0.2, 2.8);
+                  syncAll(true, [r.id]);
+                };
+                ['opType', 'opShape', 'opAng', 'opW', 'opH'].forEach(id => {
+                  const el = document.getElementById(id);
+                  el.addEventListener('input', applyOp);
+                  el.addEventListener('change', applyOp);
+                });
+                return;
+              }
+            }
+            const fallbackRoom = getHub() || state.rooms[0];
+            if (fallbackRoom) {
+              selectDome(fallbackRoom.id);
+              renderSheet('edit');
+              return;
+            }
+          }
+          if (name === 'more') {
+            const health = computeStructuralHealth(), windNotes = computeWindFeedback(), boq = computeBuildSheet();
+            let tabHtml = '';
+            if (moreSubTab === 'add') {
+              tabHtml = `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${[['dome','🏛️','قبة'],['corridor','🔗','ممر'],['door','🚪','باب'],['window','🪟','شباك'],['scupper','💧','مزراب']].map(([k,ico,t])=>`<button type="button" data-qadd="${k}" class="rounded-xl bg-white/5 border border-white/10 p-2.5 text-center"><div class="text-lg">${ico}</div><div class="font-bold">${t}</div></button>`).join('')}</div><button id="optCorrBtn" class="w-full py-2 rounded-xl font-bold bg-teal-500/20 text-teal-200 border border-teal-400/35" type="button">⚡ تحسين مسار الممرات تلقائياً</button>`;
+            } else if (moreSubTab === 'sun') {
+              tabHtml = `<div class="rounded-xl bg-white/5 border border-white/10 p-3 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="text-slate-300">زاوية الشمس (${state.sunDeg}°)<input id="sunDegRange" type="range" min="10" max="75" step="1" value="${state.sunDeg}" class="w-full accent-amber-400" /></label>
+                  <label class="text-slate-300">اتجاه الرياح (${state.windDeg}°)<input id="windDegRange" type="range" min="0" max="360" step="5" value="${state.windDeg}" class="w-full accent-teal-400" /></label>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="toggleWindBtn" class="chip ${state.showWind?'active':''}" type="button">💨 إظهار الرياح</button>
+                  <button id="toggleNightBtn" class="chip ${state.nightLights?'active':''}" type="button">🌙 إضاءة ليلية</button>
+                </div>
+                <div class="space-y-1">${windNotes.map(n=>`<div class="rounded-lg px-2.5 py-1.5 bg-amber-500/15 text-amber-200">${n}</div>`).join('') || '<div class="text-teal-300">توجيه الفتحات متوافق مع الرياح السائدة.</div>'}</div>
+              </div>`;
+            } else if (moreSubTab === 'file') {
+              tabHtml = `<div class="rounded-xl bg-white/5 border border-white/10 p-3 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <button id="expJsonBtn" class="chip active" type="button">⬇ تصدير JSON</button>
+                  <button id="impJsonBtn" class="chip sky" type="button">⬆ استيراد JSON</button>
+                  <button id="saveSnapBtn" class="chip teal" type="button">📸 حفظ لقطة</button>
+                  <button id="setBaseBtn" class="chip" type="button">📌 تعيين كمرجع</button>
+                  <button id="resetTplBtn" class="chip warn" type="button">↺ قالب 100م²</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div class="rounded-lg bg-slate-900/80 p-2">أكياس: <b>${boq.costBags} ${state.currency}</b></div>
+                  <div class="rounded-lg bg-slate-900/80 p-2">أسلاك: <b>${boq.costWire} ${state.currency}</b></div>
+                  <div class="rounded-lg bg-slate-900/80 p-2">تثبيت: <b>${boq.costStab} ${state.currency}</b></div>
+                  <div class="rounded-lg bg-slate-900/80 p-2">لياسة: <b>${boq.costPlaster} ${state.currency}</b></div>
+                </div>
+                <div class="space-y-1 max-h-36 overflow-y-auto">${auditLog.slice(0,10).map(a=>`<div class="flex justify-between rounded-lg bg-slate-900/60 px-2.5 py-1 text-[11px]"><span>${a.label}</span><span class="text-slate-400">${a.ts}</span></div>`).join('') || '<div class="text-slate-400">لا توجد أوامر مسجلة بعد.</div>'}</div>
+              </div>`;
+            } else {
+              tabHtml = `<div class="rounded-xl bg-white/5 border border-white/10 p-3 space-y-2"><div class="flex items-center justify-between"><span class="font-extrabold text-teal-300">مؤشر السلامة الإنشائية</span><span class="chip active">${health.score} / 100</span></div><div class="space-y-1">${health.alerts.map(a => `<div class="rounded-lg px-2.5 py-1.5 ${a.level==='danger'?'bg-red-500/15 text-red-200':'bg-amber-500/15 text-amber-200'}">${a.text}</div>`).join('') || '<div class="text-teal-300">لا توجد تنبيهات إنشائية.</div>'}</div></div>`;
+            }
+            sheetBody.innerHTML = `<div class="flex items-center justify-between gap-2 overflow-x-auto"><div class="seg-group">
+              <button data-mtab="structural" class="seg-pill ${moreSubTab==='structural'?'active':''}" type="button">الإنشائي والمناخي</button>
+              <button data-mtab="add" class="seg-pill ${moreSubTab==='add'?'active':''}" type="button">إضافة وتخطيط</button>
+              <button data-mtab="sun" class="seg-pill ${moreSubTab==='sun'?'active':''}" type="button">الشمس والرياح</button>
+              <button data-mtab="file" class="seg-pill ${moreSubTab==='file'?'active':''}" type="button">الملفات وسجل الأوامر</button>
+            </div><button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button></div>${tabHtml}`;
+            document.getElementById('shClose').onclick = closeSheet;
+            sheetBody.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { moreSubTab = b.dataset.mtab; renderSheet('more'); });
+            sheetBody.querySelectorAll('[data-qadd]').forEach(b => b.onclick = () => quickAdd(b.dataset.qadd));
+            const ob = document.getElementById('optCorrBtn'); if (ob) ob.onclick = optimizeCorridors;
+            const sd = document.getElementById('sunDegRange'); if (sd) sd.oninput = e => { state.sunDeg = +e.target.value; applySun(); saveState(); renderSheet('more'); };
+            const wd = document.getElementById('windDegRange'); if (wd) wd.oninput = e => { state.windDeg = +e.target.value; saveState(); render2D(); renderSheet('more'); };
+            const tw = document.getElementById('toggleWindBtn'); if (tw) tw.onclick = () => { state.showWind = !state.showWind; saveState(); render2D(); renderSheet('more'); };
+            const tn = document.getElementById('toggleNightBtn'); if (tn) tn.onclick = () => { state.nightLights = !state.nightLights; applySun(); rebuild3D(); saveState(); renderSheet('more'); };
+            const expB = document.getElementById('expJsonBtn'); if (expB) expB.onclick = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = 'superadobe-project.json'; a.click(); URL.revokeObjectURL(u); };
+            const impB = document.getElementById('impJsonBtn'); if (impB) impB.onclick = () => document.getElementById('jsonInput').click();
+            const snapB = document.getElementById('saveSnapBtn'); if (snapB) snapB.onclick = () => { state.snapshots.unshift({ ts: new Date().toLocaleTimeString('ar'), rooms: clone(state.rooms), connections: clone(state.connections) }); state.snapshots = state.snapshots.slice(0, 10); saveState(); toast('تم حفظ لقطة'); };
+            const baseB = document.getElementById('setBaseBtn'); if (baseB) baseB.onclick = () => { state.baseline = { label: 'مرجع محدث', rooms: clone(state.rooms), connections: clone(state.connections) }; saveState(); render2D(); toast('تم تحديث المرجع'); };
+            const rstB = document.getElementById('resetTplBtn'); if (rstB) rstB.onclick = () => { pushHistory('استعادة قالب 100م²'); state.rooms = clone(TEMPLATES.crescent100.rooms).map(normalizeRoom); state.connections = clone(TEMPLATES.crescent100.connections).map(normalizeConn); clearSelection(); syncAll(true); };
+          }
+        } catch (err) { console.error('renderSheet error:', err); }
+      }
+
+      function renderEntityStrip() {
+        const box = document.getElementById('entityStrip'); if (!box) return; box.innerHTML = '';
+        const issues = computeDiagnostics();
+        state.rooms.forEach(r => {
+          const hasWarn = issues.some(w => w.ids?.includes(r.id));
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = `chip glass ${selectedType === 'dome' && selectedId === r.id ? 'active' : ''} ${hasWarn ? 'warn' : ''}`;
+          b.textContent = `${r.name.split(' ')[0]}${hasWarn ? '!' : ''}`;
+          b.onclick = () => selectDome(r.id); box.appendChild(b);
+        });
+        state.connections.forEach((c, i) => {
+          const hasWarn = issues.some(w => w.ids?.includes(c.id));
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = `chip glass sky ${selectedType === 'connection' && selectedId === c.id ? 'active' : ''} ${hasWarn ? 'warn' : ''}`;
+          b.textContent = `م${i + 1}`; b.onclick = () => { selectCorridor(c.id); openSheet('edit'); }; box.appendChild(b);
+        });
+      }
+
+      function setMode(next) {
+        state.mode = next;
+        document.body.classList.remove('mode-design', 'mode-review', 'mode-field');
+        document.body.classList.add('mode-' + next);
+        document.querySelectorAll('[data-mode]').forEach(p => p.classList.toggle('active', p.dataset.mode === next));
+        if (next === 'review') { state.showStress = true; state.layers.valleys = true; }
+        syncAll(true);
+      }
+
+      function switchView(next) {
+        viewMode = next; document.body.classList.remove('view-2d', 'view-3d', 'view-section', 'view-boq'); document.body.classList.add('view-' + next);
+        document.querySelectorAll('#bottomNav [data-view-nav]').forEach(b => b.classList.toggle('active', b.dataset.viewNav === next));
+        saveState();
+        if (next === '2d') { render2D(); renderEntityStrip(); }
+        if (next === 'section') { syncSectionControls(); renderSection(); }
+        if (next === 'boq') { renderBoq(); }
+        if (next === '3d' && renderer && camera) { const w = Math.max(1, canvas3d.clientWidth), h = Math.max(1, canvas3d.clientHeight); camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); applyClip3D(); updateWalkZoneBadge(); }
+      }
+
+      function updateJumps() {
+        const jumps = document.getElementById('roomJumps'); if (!jumps) return; jumps.innerHTML = '';
+        state.rooms.forEach(r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip glass'; b.textContent = r.name.split(' ')[0]; b.onclick = () => { setCamMode('walk'); targetWalkPos.x = r.x; targetWalkPos.z = r.z; walkPos.x = r.x; walkPos.z = r.z; updateWalkZoneBadge(); toast(`داخل: ${r.name}`); }; jumps.appendChild(b); });
+      }
+
+      function syncAll(persist, affectedIds = null) {
+        if (persist) saveState(); syncUndoRedo(); syncSectionControls();
+        const m = computeBuildSheet(), health = computeStructuralHealth();
+        document.getElementById('areaChip').textContent = `${m.netArea} م²`;
+        document.getElementById('healthBadge').textContent = `🛡 ${health.score}%`;
+        document.getElementById('snapBtn').textContent = `🧲 ${state.smartSnap ? state.snapStep + 'م' : 'إيقاف'}`;
+        document.getElementById('snapBtn').classList.toggle('active', state.smartSnap);
+        document.getElementById('hatchBtn').classList.toggle('active', state.showHatch);
+        document.getElementById('xrayBtn').classList.toggle('active', state.xrayMode);
+        document.getElementById('stressBtn').classList.toggle('active', state.showStress);
+        document.getElementById('drainBtn').classList.toggle('active', state.layers.valleys);
+        document.getElementById('diffBtn').classList.toggle('active', state.showDiff);
+        updateDock(); renderEntityStrip(); render2D(); renderSection(); renderBoq(); rebuild3D(affectedIds); applyClip3D(); updateJumps();
+        if (activeSheet) renderSheet(activeSheet);
+      }
+
+      document.querySelectorAll('#bottomNav [data-view-nav]').forEach(b => b.onclick = () => { closeSheet(); switchView(b.dataset.viewNav); });
+      document.querySelectorAll('#topBar [data-mode]').forEach(p => p.onclick = () => { setMode(p.dataset.mode); toast(`وضع ${p.textContent}`); });
+      document.getElementById('collapseChromeBtn').onclick = () => document.body.classList.add('chrome-collapsed');
+      document.getElementById('chromeExpandBtn').onclick = () => document.body.classList.remove('chrome-collapsed');
+      document.getElementById('impactBadge').onclick = () => { moreSubTab = 'file'; openSheet('more'); };
+      document.getElementById('snapBtn').onclick = () => {
+        const steps = [0.1, 0.25, 0.5];
+        if (!state.smartSnap) { state.smartSnap = true; state.snapStep = 0.25; }
+        else { const idx = steps.indexOf(state.snapStep); if (idx === steps.length - 1) state.smartSnap = false; else state.snapStep = steps[idx + 1]; }
+        syncAll(true); toast(state.smartSnap ? `الالتقاط الذكي: ${state.snapStep}م` : 'تم إيقاف الالتقاط الذكي');
+      };
+      document.getElementById('hatchBtn').onclick = () => { state.showHatch = !state.showHatch; syncAll(true); };
+      document.getElementById('xrayBtn').onclick = () => { state.xrayMode = !state.xrayMode; syncAll(true); };
+      document.getElementById('stressBtn').onclick = () => { state.showStress = !state.showStress; syncAll(true); };
+      document.getElementById('drainBtn').onclick = () => { state.layers.valleys = !state.layers.valleys; syncAll(true); };
+      document.getElementById('diffBtn').onclick = () => { state.showDiff = !state.showDiff; syncAll(true); };
+      document.getElementById('healthBadge').onclick = () => { moreSubTab = 'structural'; openSheet('more'); };
+      document.getElementById('undoBtn').onclick = undo; document.getElementById('redoBtn').onclick = redo;
+      document.getElementById('fbBack2d').onclick = () => switchView('2d');
+      sheetBackdrop.onclick = closeSheet;
+      document.querySelectorAll('#bottomNav [data-sheet]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.sheet; if (activeSheet === n) closeSheet(); else openSheet(n); }));
+      document.getElementById('addCorrBtn').onclick = () => {
+        openAddCorridorSheet(selectedType === 'dome' ? selectedId : getHub()?.id);
+      };
+
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') {
+          if (ctxMenu.classList.contains('open')) { closeContextMenu(); return; }
+          if (activeSheet) { closeSheet(); return; }
+          if (corridorPickMode) {
+            corridorPickMode = false;
+            corridorPickFirstId = null;
+            document.getElementById('addCorrBtn')?.classList.remove('active');
+            render2D();
+            toast('تم إلغاء وضع ربط الممر');
+          }
+        } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+          ev.preventDefault();
+          if (ev.shiftKey) redo(); else undo();
+        }
+      });
+
+      document.getElementById('jsonInput').addEventListener('change', ev => {
+        const f = ev.target.files?.[0]; if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = migrateProjectData(JSON.parse(String(reader.result || '{}')));
+            const check = validateProjectSchema(parsed);
+            if (!check.valid) return toast(check.errors[0] || 'ملف غير صالح');
+            pushHistory('استيراد مشروع JSON');
+            state.rooms = parsed.rooms; state.connections = parsed.connections;
+            clearSelection(); syncAll(true); toast('تم استيراد المشروع');
+          } catch (_) { toast('تعذر قراءة ملف JSON'); }
+        };
+        reader.readAsText(f); ev.target.value = '';
+      });
+      setMode(state.mode);
+      switchView(viewMode);
+      init3D();
+      syncAll(false);
+    })();
+  </script>
+</body>
+</html>
