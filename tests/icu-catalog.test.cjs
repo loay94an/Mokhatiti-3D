@@ -98,7 +98,7 @@ for (const [loc, [z, o, f]] of Object.entries(CLASHES)) {
 
 // ---- counts.selected / authoredSelected: word order + paucal forms
 const SEL = {
-  "ar": { 0: "لم يتم تحديد شيء", 2: "تم تحديد عنصرين", 11: "تم تحديد 11 عنصرًا" },
+  "ar": { 0: "لم يتم تحديد شيء", 2: "عنصران محددان", 11: "11 عنصرًا محددًا" },
   "ru": { 0: "выбрано 0 элементов", 1: "выбран 1 элемент", 3: "выбрано 3 элемента" },
   "pl": { 1: "wybrano 1 element", 2: "wybrano 2 elementy", 5: "wybrano 5 elementów" },
   "fr": { 0: "0 sélectionné", 2: "2 sélectionnés" },
@@ -110,7 +110,7 @@ for (const [loc, cases] of Object.entries(SEL)) {
   }
 }
 const AUTH = {
-  "ar": { 2: "تم تحديد عنصرين منشأين", 11: "تم تحديد 11 عنصرًا منشأً" },
+  "ar": { 2: "عنصران منشآن محددان", 11: "11 عنصرًا منشأً محددًا" },
   "ru": { 1: "1 созданный элемент выбран", 5: "5 созданных элементов выбрано" },
   "en": { 1: "1 authored element selected", 5: "5 authored elements selected" },
 };
@@ -166,9 +166,13 @@ for (const key of SENTENCES) {
   const s = catalogs.en.counts[key];
   assert.ok(typeof s === "string" && /,\s*(plural|select)\b/.test(s), `en.counts.${key} is not an ICU message: ${s}`);
   n++;
-  for (const loc of ["ar", "de", "es", "fr", "hi", "ja", "pt-BR", "ru", "zh-CN", "pl"]) {
-    eq(catalogs[loc].counts[key], undefined, `${loc} must NOT carry an invented translation of counts.${key}`);
+  // Arabic has reviewed native ICU translations; the other locales intentionally fall back.
+  for (const loc of ["de", "es", "fr", "hi", "ja", "pt-BR", "ru", "zh-CN", "pl"]) {
+    eq(catalogs[loc].counts[key], undefined, `${loc} must NOT carry an unreviewed translation of counts.${key}`);
   }
+  const ar = catalogs.ar.counts[key];
+  assert.ok(typeof ar === "string" && /,\s*plural\b/.test(ar), `ar.counts.${key} must be a reviewed ICU translation`);
+  n++;
 }
 i18n.setLocale("en");
 eq(i18n.t("counts.deleteElements", { n: 1 }), "Delete 1 element", "en delete 1");
@@ -184,9 +188,12 @@ eq(i18n.t("counts.solveAdjusted", { what: "Equal length", n: 4 }), "Equal length
 eq(i18n.t("counts.solveCompleteAdjusted", { n: 1 }), "Solve complete — 1 element adjusted", "en solveComplete 1");
 eq(i18n.t("counts.pinElements", { n: 1 }), "Pin 1 element", "en pin 1");
 eq(i18n.t("counts.unpinElements", { n: 5 }), "Unpin 5 elements", "en unpin 5");
-// Fallback renderings: English words, active-locale plural rules.
+// Arabic uses its reviewed translation; other locales use English words with active-locale plural rules.
 i18n.setLocale("ar");
-eq(i18n.t("counts.deleteElements", { n: 2 }), "Delete 2 elements", "ar fallback delete 2 (two -> other)");
+eq(i18n.t("counts.deleteElements", { n: 1 }), "حذف عنصر واحد", "ar delete 1");
+eq(i18n.t("counts.deleteElements", { n: 2 }), "حذف عنصرين", "ar delete 2");
+eq(i18n.t("counts.deleteElements", { n: 3 }), "حذف 3 عناصر", "ar delete 3");
+eq(i18n.t("counts.deleteElements", { n: 11 }), "حذف 11 عنصرًا", "ar delete 11");
 i18n.setLocale("ru");
 eq(i18n.t("counts.deleteElements", { n: 5 }), "Delete 5 elements", "ru fallback delete 5 (many -> other)");
 i18n.setLocale("pl");
