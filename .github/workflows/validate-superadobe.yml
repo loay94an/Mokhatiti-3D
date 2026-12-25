@@ -21,7 +21,7 @@ jobs:
           python - <<'PY'
           import re, pathlib, subprocess, tempfile
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", html, re.I)
           checked = 0
           for i, script in enumerate(scripts):
               if not script.strip():
