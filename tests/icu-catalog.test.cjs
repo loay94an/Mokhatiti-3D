@@ -171,7 +171,7 @@ for (const key of SENTENCES) {
     eq(catalogs[loc].counts[key], undefined, `${loc} must NOT carry an unreviewed translation of counts.${key}`);
   }
   const ar = catalogs.ar.counts[key];
-  assert.ok(typeof ar === "string" && /,\\s*plural\\b/.test(ar), `ar.counts.${key} must be a reviewed ICU translation`);
+  assert.ok(typeof ar === "string" && /,\s*plural\b/.test(ar), `ar.counts.${key} must be a reviewed ICU translation`);
   n++;
 }
 i18n.setLocale("en");
