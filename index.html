@@ -905,6 +905,7 @@
               return {
                 schemaVersion: SCHEMA_VERSION,
                 projectName: p.projectName || 'مشروع Superadobe v15',
+                advancedSuite: p.advancedSuite && typeof p.advancedSuite === 'object' ? p.advancedSuite : null,
                 rooms: p.rooms,
                 connections: p.connections,
                 snapshots: Array.isArray(p.snapshots) ? p.snapshots.slice(0, 10) : [],
@@ -957,6 +958,7 @@
         return {
           schemaVersion: SCHEMA_VERSION,
           projectName: 'مشروع Superadobe v15',
+          advancedSuite: null,
           rooms: initRooms,
           connections: initConns,
           snapshots: [],
