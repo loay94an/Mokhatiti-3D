@@ -36,3 +36,11 @@ public/superadobe/
 - يمكن إضافة ممر مستقل بتحديد نقطتي البداية والنهاية والعرض والارتفاع؛ يظهر كمضلع في مخطط 2D وكجدران جانبية مبسطة في عرض 3D.
 - تُحفظ الممرات محلياً وتدخل في تصدير واستيراد JSON، ويظهر مجموع مساحاتها التخطيطي في جدول الكميات قبل خصم التقاطعات.
 - هذا العنصر تمثيل معماري أولي: لا ينشئ فتحة فعلية في قبة، ولا يحسب اتصال الأكياس أو القوس أو استمرارية التسليح، ولا يثبت صلاحية نقطة الالتقاء إنشائياً.
+
+
+## PWA deployment (v17)
+- The app manifest and icon are served from this directory.
+- The service worker caches same-origin app-shell files after the first successful HTTPS visit.
+- External CDN libraries are not bundled by this cache and may still require connectivity.
+- Corridor connectors and dome-footprint union are planning geometry only; they do not create structural openings, continuous bag courses, or seismic validation.
+- Quantity takeoffs remain estimates and require project-specific review before procurement or construction.
