@@ -134,4 +134,5 @@ const unionCases = [
 for (const [items, expected, label] of unionCases) {
   if (Math.abs(unionAreaOfCircles(items)-expected) > 1e-6) throw new Error(`Union footprint regression: ${label}`);
 }
+for (const token of ["id=\"addCorridor\"","id=\"removeCorridor\"","function draw3D()","corridors.forEach","sds.corridors","corridorArea"]) { if (!appHtml.includes(token)) throw new Error(`Missing corridor feature: ${token}`); }
 console.log(`Superadobe checks passed: ${requiredFiles.length} files, ${scripts.length} script(s), ${links.length} links.`);
