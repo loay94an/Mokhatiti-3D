@@ -405,7 +405,7 @@
     var panel = findInsertPanel();
     if (!panel) return false;
     if (btn.parentElement === panel) return true;
-    /* disabled: /* disabled: panel.appendChild(btn); */ */
+    // Button relocation is intentionally disabled; keep the control in its original panel.
     btn.classList.add('obim-in-ribbon');
     console.info('[OpenBIMStudio] Autodesk button relocated to Insert tab');
     return true;
