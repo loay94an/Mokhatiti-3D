@@ -519,6 +519,7 @@
       .glass { background: #fff; color: #111; border: 1px solid #ccc; box-shadow: none; }
     }
   </style>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#0b1017">
 </head>
 <body class="view-2d cam-orbit mode-design">
   <div id="toast" class="glass text-amber-200" aria-hidden="true"></div>
@@ -746,7 +747,8 @@
     }
   </script>
 
-  <script>
+  <script src="./advanced-suite.js"></script>
+<script>
     (function () {
       'use strict';
 
@@ -3100,6 +3102,7 @@
         };
         reader.readAsText(f); ev.target.value = '';
       });
+      if (window.initAdvancedSuite) window.initAdvancedSuite({ state, saveState, computeBuildSheet, computeStructuralHealth, computeDiagnostics });
       setMode(state.mode);
       switchView(viewMode);
       init3D();
