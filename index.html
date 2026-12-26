@@ -3018,6 +3018,7 @@
                 <button class="chip" data-more-go="view:section" type="button">المقاطع</button>
                 <button class="chip" data-more-go="view:boq" type="button">الكميات</button>
                 <button class="chip" data-more-go="advanced:audit" type="button">الفحص الهندسي</button>
+                <button class="chip" data-more-go="advanced:loads" type="button">تقدير الأحمال</button>
                 <button class="chip" data-more-go="advanced:soil" type="button">مختبر التربة</button>
                 <button class="chip" data-more-go="advanced:cost" type="button">التكلفة</button>
                 <button class="chip" data-more-go="advanced:build" type="button">التنفيذ</button>
@@ -3160,7 +3161,7 @@
         };
         reader.readAsText(f); ev.target.value = '';
       });
-      if (window.initAdvancedSuite) window.initAdvancedSuite({ state, saveState, pushHistory, computeBuildSheet, computeStructuralHealth, computeDiagnostics, syncAll, switchView });
+      if (window.initAdvancedSuite) window.initAdvancedSuite({ state, saveState, pushHistory, computeBuildSheet, computeStructuralHealth, computeDiagnostics, syncAll, switchView, sampleDomeProfile });
       setMode(state.mode);
       switchView(viewMode);
       init3D();
