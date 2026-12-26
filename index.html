@@ -608,7 +608,7 @@
           <div id="entityStrip" class="entity-strip"></div>
           <div class="flex items-center gap-1.5">
             <button id="addCorrBtn" class="chip glass teal" type="button" title="إنشاء ممر جديد باختيار البداية والنهاية أو بالنقر على قبتين">＋ ممر</button>
-            <button id="stressBtn" class="chip glass text-amber-200" type="button" title="خريطة إجهاد الجدران">🔥 إجهاد</button>
+            <button id="stressBtn" class="chip glass text-amber-200" type="button" title="مؤشرات هندسية أولية؛ ليست تحليلاً للإجهادات">⚠ فحص</button>
             <button id="drainBtn" class="chip glass sky active" type="button" title="تصريف المياه">💧</button>
             <button id="healthBadge" class="chip glass text-teal-200" type="button" title="التقرير الإنشائي">🛡 100%</button>
             <span id="areaChip" class="chip glass text-amber-200">~100 م²</span>
@@ -1232,35 +1232,39 @@
         return issues;
       }
 
+      // فحص هندسي شكلي فقط؛ لا يحسب الإجهادات أو مقاومة الزلازل.
       function computeStructuralHealth() {
         const alerts = [];
-        let score = 100;
         const domeMetrics = state.rooms.map(r => {
-          const circ = Math.PI * r.d;
-          const openSpan = (r.openings || []).filter(o => o.type !== 'scupper').reduce((s, o) => s + (o.width || 1.0), 0);
-          const corrSpan = state.connections.filter(c => c.fromId === r.id || c.toId === r.id).reduce((s, c) => s + (c.width || 1.2) * 0.55, 0);
-          const weakPct = Math.min(100, Math.round(((openSpan + corrSpan) / Math.max(1, circ)) * 100));
-          const ratioHD = r.h / Math.max(0.5, r.d);
-          const wall = r.wall || 0.38;
-          const thermalMass = clamp(Math.round((wall * 155) + (100 - weakPct) * 0.25), 35, 99);
-          let status = 'آمن';
-          if (weakPct > 42 || ratioHD > 1.15 || (r.d > 4.6 && r.curve === 'low')) { status = 'حرج'; score -= 18; alerts.push({ level: 'danger', id: r.id, targetId: r.id, text: `قبة "${r.name}": ضعف جداري ${weakPct}% أو H/D=${ratioHD.toFixed(2)}` }); }
-          else if (weakPct > 28 || ratioHD < 0.52) { status = 'تنبيه'; score -= 8; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `قبة "${r.name}": نسبة فتحات ${weakPct}%` }); }
-          return { id: r.id, name: r.name, ratioHD: ratioHD.toFixed(2), weakPct, thermalMass, status };
+          const circumference = Math.PI * Math.max(0.1, Number(r.d) || 0.1);
+          const openingSpan = (r.openings || []).filter(o => o.type !== 'scupper').reduce((sum, o) => sum + Math.max(0, Number(o.width) || 1), 0);
+          const corridorSpan = state.connections.filter(c => c.fromId === r.id || c.toId === r.id).reduce((sum, c) => sum + Math.max(0, Number(c.width) || 1.2) * 0.55, 0);
+          const weakPct = Math.min(100, Math.round(((openingSpan + corridorSpan) / circumference) * 100));
+          const ratioHD = (Number(r.h) || 0) / Math.max(0.5, Number(r.d) || 0.5);
+          let status = 'مراجعة هندسية';
+          if (weakPct > 42 || ratioHD > 1.15 || (r.d > 4.6 && r.curve === 'low')) {
+            status = 'تنبيه مرتفع';
+            alerts.push({ level: 'danger', id: r.id, targetId: r.id, text: 'قبة "' + r.name + '": مؤشر هندسي أولي للفتحات/الاتصالات ' + weakPct + '% أو H/D=' + ratioHD.toFixed(2) + '؛ يلزم تدقيق مختص.' });
+          } else if (weakPct > 28 || ratioHD < 0.52) {
+            status = 'يحتاج مراجعة';
+            alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: 'قبة "' + r.name + '": نسبة هندسية أولية للفتحات والاتصالات ' + weakPct + '%؛ راجع توزيع الفتحات والاتصال.' });
+          }
+          return { id: r.id, name: r.name, ratioHD: ratioHD.toFixed(2), weakPct, status };
         });
         state.rooms.forEach(r => {
           const conns = state.connections.filter(c => c.fromId === r.id || c.toId === r.id);
-          if (conns.length >= 3) { score -= 6; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `تقاطع متعدد عند "${r.name}" (${conns.length} ممرات)` }); }
-          (r.openings || []).forEach(op => {
-            conns.forEach(c => {
-              const other = getRoom(c.fromId === r.id ? c.toId : c.fromId); if (!other) return;
-              const ang = Math.atan2(other.z - r.z, other.x - r.x);
-              if (Math.abs(Math.atan2(Math.sin(op.angle - ang), Math.cos(op.angle - ang))) < 0.25) { score -= 4; alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: `اختناق: فتحة "${CatalogRegistry.openTypes[op.type]}" قرب ممر في "${r.name}"` }); }
-            });
-          });
+          if (conns.length >= 3) alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: 'تعدد الاتصالات عند "' + r.name + '" (' + conns.length + ' ممرات)؛ يلزم فحص مناطق الربط والكتائف.' });
+          (r.openings || []).forEach(op => conns.forEach(c => {
+            const other = getRoom(c.fromId === r.id ? c.toId : c.fromId);
+            if (!other) return;
+            const ang = Math.atan2(other.z - r.z, other.x - r.x);
+            if (Math.abs(Math.atan2(Math.sin(op.angle - ang), Math.cos(op.angle - ang))) < 0.25) {
+              alerts.push({ level: 'warn', id: r.id, targetId: r.id, text: 'تقارب فتحة "' + (CatalogRegistry.openTypes[op.type] || op.type) + '" مع مسار ممر في "' + r.name + '"؛ راجع التفصيل.' });
+            }
+          }));
         });
-        computeDiagnostics().forEach(w => { score -= (w.level === 'danger' ? 14 : 6); alerts.push(w); });
-        return { score: clamp(score, 25, 100), domeMetrics, alerts };
+        computeDiagnostics().forEach(w => alerts.push(w));
+        return { domeMetrics, alerts: [...new Map(alerts.map(a => [a.text, a])).values()] };
       }
 
       function computeBuildSheet() {
@@ -1576,7 +1580,7 @@
           if (state.showStress) {
             health.domeMetrics.forEach(m => {
               const r = getRoom(m.id); if (!r) return;
-              const col = m.status === 'حرج' ? 'rgba(239,68,68,0.34)' : m.status === 'تنبيه' ? 'rgba(245,158,11,0.28)' : 'rgba(20,184,166,0.18)';
+              const col = m.status === 'تنبيه مرتفع' ? 'rgba(239,68,68,0.34)' : m.status === 'يحتاج مراجعة' ? 'rgba(245,158,11,0.28)' : 'rgba(148,163,184,0.12)';
               gStress.appendChild(svgNode('circle', { cx: r.x, cy: r.z, r: r.d / 2 + (r.wall || 0.38) + 0.25, fill: col }));
             });
           }
@@ -2015,7 +2019,7 @@
           document.querySelectorAll('[data-sec-pick]').forEach(tr => tr.onclick = () => { selectDome(tr.dataset.secPick); renderSection(); });
 
           const health = computeStructuralHealth();
-          document.getElementById('diagList').innerHTML = health.alerts.length ? health.alerts.map(w => `<button type="button" data-jump-target="${w.targetId||''}" data-jump-conn="${w.isConn?'1':''}" class="glass rounded-xl p-3 border ${w.level === 'danger' ? 'border-red-400/50 text-red-200' : 'border-amber-400/50 text-amber-200'} text-xs text-right hover:border-sky-400"><div>${w.text}</div><div class="text-[10px] text-sky-300 mt-1">انقر للانتقال والتركيز ›</div></button>`).join('') : `<div class="glass rounded-xl p-3 border border-teal-400/40 text-teal-200 text-xs">المخطط متوازن إنشائياً وزلزالياً.</div>`;
+          document.getElementById('diagList').innerHTML = health.alerts.length ? health.alerts.map(w => `<button type="button" data-jump-target="${w.targetId||''}" data-jump-conn="${w.isConn?'1':''}" class="glass rounded-xl p-3 border ${w.level === 'danger' ? 'border-red-400/50 text-red-200' : 'border-amber-400/50 text-amber-200'} text-xs text-right hover:border-sky-400"><div>${w.text}</div><div class="text-[10px] text-sky-300 mt-1">انقر للانتقال والتركيز ›</div></button>`).join('') : `<div class="glass rounded-xl p-3 border border-teal-400/40 text-teal-200 text-xs">لم تظهر تنبيهات ضمن قواعد الفحص الشكلي المحدودة؛ هذا لا يعني أن المنشأ آمن إنشائياً أو زلزالياً.</div>`;
           document.querySelectorAll('[data-jump-target]').forEach(btn => btn.onclick = () => {
             const tid = btn.dataset.jumpTarget; if (!tid) return;
             if (btn.dataset.jumpConn === '1') selectCorridor(tid); else selectDome(tid);
@@ -2997,16 +3001,35 @@
                 <div class="space-y-1 max-h-36 overflow-y-auto">${auditLog.slice(0,10).map(a=>`<div class="flex justify-between rounded-lg bg-slate-900/60 px-2.5 py-1 text-[11px]"><span>${a.label}</span><span class="text-slate-400">${a.ts}</span></div>`).join('') || '<div class="text-slate-400">لا توجد أوامر مسجلة بعد.</div>'}</div>
               </div>`;
             } else {
-              tabHtml = `<div class="rounded-xl bg-white/5 border border-white/10 p-3 space-y-2"><div class="flex items-center justify-between"><span class="font-extrabold text-teal-300">مؤشر السلامة الإنشائية</span><span class="chip active">${health.score} / 100</span></div><div class="space-y-1">${health.alerts.map(a => `<div class="rounded-lg px-2.5 py-1.5 ${a.level==='danger'?'bg-red-500/15 text-red-200':'bg-amber-500/15 text-amber-200'}">${a.text}</div>`).join('') || '<div class="text-teal-300">لا توجد تنبيهات إنشائية.</div>'}</div></div>`;
+              tabHtml = '<div class="rounded-xl bg-white/5 border border-amber-400/30 p-3 space-y-2">' +
+                '<div class="flex items-center justify-between"><span class="font-extrabold text-amber-200">فحص هندسي أولي للنموذج</span><span class="chip">' + health.alerts.length + ' تنبيه/مراجعة</span></div>' +
+                '<p class="text-[11px] leading-6 text-amber-100">تنبيه مهم: هذا ليس تحليل إجهادات ولا تحليلاً زلزالياً. لا يحسب قوى الضغط أو الشد أو القص، ولا توزيع الإجهادات أو الانبعاج أو قدرة الأساسات أو مقاومة التربة. النسب المعروضة مؤشرات هندسية شكلية للفتحات والاتصالات والأبعاد فقط، ولا يجوز استخدامها لاعتماد التنفيذ.</p>' +
+                '<div class="space-y-1">' + (health.alerts.map(a => '<div class="rounded-lg px-2.5 py-1.5 ' + (a.level==='danger'?'bg-red-500/15 text-red-200':'bg-amber-500/15 text-amber-200') + '">' + a.text + '</div>').join('') || '<div class="text-slate-300">لا توجد ملاحظات ضمن قواعد الفحص المحدودة؛ يلزم مع ذلك تحليل إنشائي مستقل.</div>') + '</div></div>';
             }
             sheetBody.innerHTML = `<div class="flex items-center justify-between gap-2 overflow-x-auto"><div class="seg-group">
               <button data-mtab="structural" class="seg-pill ${moreSubTab==='structural'?'active':''}" type="button">الإنشائي والمناخي</button>
               <button data-mtab="add" class="seg-pill ${moreSubTab==='add'?'active':''}" type="button">إضافة وتخطيط</button>
               <button data-mtab="sun" class="seg-pill ${moreSubTab==='sun'?'active':''}" type="button">الشمس والرياح</button>
               <button data-mtab="file" class="seg-pill ${moreSubTab==='file'?'active':''}" type="button">الملفات وسجل الأوامر</button>
-            </div><button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button></div>${tabHtml}`;
+            </div><button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button></div>
+              <div class="flex flex-wrap gap-1.5 py-2 border-b border-white/10">
+                <button class="chip" data-more-go="view:2d" type="button">المخطط 2D</button>
+                <button class="chip" data-more-go="view:3d" type="button">المشهد 3D</button>
+                <button class="chip" data-more-go="view:section" type="button">المقاطع</button>
+                <button class="chip" data-more-go="view:boq" type="button">الكميات</button>
+                <button class="chip" data-more-go="advanced:audit" type="button">الفحص الهندسي</button>
+                <button class="chip" data-more-go="advanced:soil" type="button">مختبر التربة</button>
+                <button class="chip" data-more-go="advanced:cost" type="button">التكلفة</button>
+                <button class="chip" data-more-go="advanced:build" type="button">التنفيذ</button>
+                <button class="chip" data-more-go="advanced:reports" type="button">التقارير والنسخ</button>
+              </div>\${tabHtml}`;
             document.getElementById('shClose').onclick = closeSheet;
             sheetBody.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { moreSubTab = b.dataset.mtab; renderSheet('more'); });
+            sheetBody.querySelectorAll('[data-more-go]').forEach(b => b.onclick = () => {
+              const [kind, target] = b.dataset.moreGo.split(':');
+              if (kind === 'view') { closeSheet(); switchView(target); }
+              else if (kind === 'advanced' && window.openAdvancedSuiteTab) { closeSheet(); window.openAdvancedSuiteTab(target); }
+            });
             sheetBody.querySelectorAll('[data-qadd]').forEach(b => b.onclick = () => quickAdd(b.dataset.qadd));
             const ob = document.getElementById('optCorrBtn'); if (ob) ob.onclick = optimizeCorridors;
             const sd = document.getElementById('sunDegRange'); if (sd) sd.oninput = e => { state.sunDeg = +e.target.value; applySun(); saveState(); renderSheet('more'); };
@@ -3068,7 +3091,7 @@
         if (persist) saveState(); syncUndoRedo(); syncSectionControls();
         const m = computeBuildSheet(), health = computeStructuralHealth();
         document.getElementById('areaChip').textContent = `${m.netArea} م²`;
-        document.getElementById('healthBadge').textContent = `🛡 ${health.score}%`;
+        document.getElementById('healthBadge').textContent = `⚠ ${health.alerts.length} مراجعة`;
         document.getElementById('snapBtn').textContent = `🧲 ${state.smartSnap ? state.snapStep + 'م' : 'إيقاف'}`;
         document.getElementById('snapBtn').classList.toggle('active', state.smartSnap);
         document.getElementById('hatchBtn').classList.toggle('active', state.showHatch);
