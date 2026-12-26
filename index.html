@@ -3012,9 +3012,25 @@
               <button data-mtab="sun" class="seg-pill ${moreSubTab==='sun'?'active':''}" type="button">الشمس والرياح</button>
               <button data-mtab="file" class="seg-pill ${moreSubTab==='file'?'active':''}" type="button">الملفات وسجل الأوامر</button>
             </div><button id="shClose" class="px-2.5 py-1 rounded-lg bg-white/10" type="button">إغلاق</button></div>
-\${tabHtml}`;
+              <div class="flex flex-wrap gap-1.5 py-2 border-b border-white/10">
+                <button class="chip" data-more-go="view:2d" type="button">المخطط 2D</button>
+                <button class="chip" data-more-go="view:3d" type="button">المشهد 3D</button>
+                <button class="chip" data-more-go="view:section" type="button">المقاطع</button>
+                <button class="chip" data-more-go="view:boq" type="button">الكميات</button>
+                <button class="chip" data-more-go="advanced:audit" type="button">الفحص الهندسي</button>
+                <button class="chip" data-more-go="advanced:soil" type="button">مختبر التربة</button>
+                <button class="chip" data-more-go="advanced:cost" type="button">التكلفة</button>
+                <button class="chip" data-more-go="advanced:build" type="button">التنفيذ</button>
+                <button class="chip" data-more-go="advanced:reports" type="button">التقارير والنسخ</button>
+              </div>
+              ${tabHtml}`;
             document.getElementById('shClose').onclick = closeSheet;
             sheetBody.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { moreSubTab = b.dataset.mtab; renderSheet('more'); });
+            sheetBody.querySelectorAll('[data-more-go]').forEach(b => b.onclick = () => {
+              const [kind, target] = b.dataset.moreGo.split(':');
+              if (kind === 'view') { closeSheet(); switchView(target); }
+              else if (kind === 'advanced' && window.openAdvancedSuiteTab) { closeSheet(); window.openAdvancedSuiteTab(target); }
+            });
             sheetBody.querySelectorAll('[data-qadd]').forEach(b => b.onclick = () => quickAdd(b.dataset.qadd));
             const ob = document.getElementById('optCorrBtn'); if (ob) ob.onclick = optimizeCorridors;
             const sd = document.getElementById('sunDegRange'); if (sd) sd.oninput = e => { state.sunDeg = +e.target.value; applySun(); saveState(); renderSheet('more'); };
